@@ -153,3 +153,28 @@ T["de"] = dict(
     foot_unoff="Inoffiziell. Nicht mit Marstek verbunden.", foot_made="Gemacht von Kitivski mit Claude", foot_license="MIT-Lizenz",
     lang_hint="Diese Seite gibt es auch auf Deutsch", skip="Herunterladen",
 )
+
+# ---- update (02.12): window in the Windows 11 style, the flyout and menu next to the clock, 10 icons, the bug report form ----
+BUG_FORM = "https://forms.gle/iTHjGx9VbypUK4Lo8"
+T["en"].update(
+    shot_fly="Click the icon: the flyout next to the clock", shot_menu="Right click: a short menu", shot_icons="10 icons to choose from in Settings",
+    shot_search="Finds the station by itself", shot_charge="Where the energy goes: grid, sun, backup socket", shot_ip="Not found? Enter the IP by hand",
+    bug_link="Found a bug? Tell me in the form", st_draw="Drawings of the real stations, the same as in the program.")
+T["uk"].update(
+    shot_fly="Натиснеш на значок — віконце біля годинника", shot_menu="Правий клік — коротке меню", shot_icons="10 значків на вибір у «Налаштуваннях»",
+    shot_search="Сама шукає станцію", shot_charge="Звідки йде енергія: мережа, сонце, розетка", shot_ip="Не знайшла — IP можна ввести вручну",
+    bug_link="Знайшов помилку? Напиши у формі", st_draw="Рисунки справжніх станцій — такі самі, як у програмі.")
+T["pl"].update(
+    shot_fly="Kliknij ikonę: okienko przy zegarze", shot_menu="Prawy klik: krótkie menu", shot_icons="10 ikon do wyboru w Ustawieniach",
+    shot_search="Sam znajduje stację", shot_charge="Skąd płynie energia: sieć, słońce, gniazdo", shot_ip="Nie znalazł? Wpisz IP ręcznie",
+    bug_link="Znalazłeś błąd? Napisz w formularzu", st_draw="Rysunki prawdziwych stacji — takie same jak w programie.")
+T["de"].update(
+    shot_fly="Klick aufs Symbol: das Fenster neben der Uhr", shot_menu="Rechtsklick: ein kurzes Menü", shot_icons="10 Symbole zur Wahl in den Einstellungen",
+    shot_search="Findet die Station selbst", shot_charge="Wohin die Energie fließt: Netz, Sonne, Steckdose", shot_ip="Nicht gefunden? IP von Hand eingeben",
+    bug_link="Fehler gefunden? Schreib es ins Formular", st_draw="Zeichnungen der echten Stationen — die gleichen wie im Programm.")
+
+# ---- until the updated build is released: the download is the previous build ----
+T["en"].update(soon="An update is on its way: a new window, a flyout next to the clock, 10 icons. For now the button downloads the previous build.", soon_shots="Screens of the updated program (coming soon).", icon_names=["Classic", "Battery and number", "Column", "Big number", "Battery only", "Black glass", "Modules and number", "Station", "Station with number", "Ring"])
+T["uk"].update(soon="Скоро оновлення: нове вікно, віконце біля годинника, 10 значків. Поки кнопка завантажує попередню збірку.", soon_shots="Кадри оновленої програми (скоро).", icon_names=["Класика", "Батарейка і цифра", "Стовпчик", "Велика цифра", "Лише батарейка", "Чорне скло", "Модулі і цифра", "Станція", "Станція з цифрою", "Кільце"])
+T["pl"].update(soon="Wkrótce aktualizacja: nowe okno, okienko przy zegarze, 10 ikon. Na razie przycisk pobiera poprzednią wersję.", soon_shots="Zrzuty zaktualizowanego programu (wkrótce).", icon_names=["Klasyczna", "Bateria i liczba", "Słupek", "Duża liczba", "Sama bateria", "Czarne szkło", "Moduły i liczba", "Stacja", "Stacja z liczbą", "Pierścień"])
+T["de"].update(soon="Ein Update ist unterwegs: ein neues Fenster, ein Fenster neben der Uhr, 10 Symbole. Der Knopf lädt vorerst den vorigen Build.", soon_shots="Bilder des aktualisierten Programms (bald).", icon_names=["Klassisch", "Batterie und Zahl", "Säule", "Große Zahl", "Nur Batterie", "Schwarzes Glas", "Module und Zahl", "Station", "Station mit Zahl", "Ring"])

@@ -4,12 +4,12 @@
 import html, json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-OUT = os.path.join(HERE, "gotovo")
+OUT = os.environ.get("SITE_OUT") or os.path.join(HERE, "gotovo")   # SITE_OUT: preview folder (gotovo/ = gh-pages, only at release)
 BASE = "https://kotovskivan.github.io/MarstekTray-Unofficial/"
 REPO = "https://github.com/kotovskivan/MarstekTray-Unofficial"
 DL = REPO + "/releases/latest/download/MarstekTray.exe"
-VERSION = "1.0.0"
-EXE = os.path.join(ROOT, "..", "..", "dist", "MarstekTray.exe")
+VERSION = "1.0.0"   # the download (releases/latest); until the updated build is out the new screens say "coming soon"
+EXE = os.path.join(ROOT, "..", "..", "relizy", VERSION, "MarstekTray.exe")
 SIZE_B = os.path.getsize(EXE) if os.path.exists(EXE) else 203264
 LANGS = ["uk", "en", "pl", "de"]
 HOME = "uk"  # language of the site root (Vanya 02.12: main site in Ukrainian)
@@ -20,6 +20,7 @@ OGLOC = {"en": "en_US", "uk": "uk_UA", "pl": "pl_PL", "de": "de_DE"}
 ns = {}
 exec(open(os.path.join(HERE, "teksty.py"), encoding="utf-8").read(), ns)
 T = ns["T"]
+BUG_FORM = ns["BUG_FORM"]
 # guide texts of the program (same steps as in its window)
 lang_cs = open(os.path.join(ROOT, "src", "Lang.cs"), encoding="utf-8").read()
 for c in LANGS:
@@ -35,10 +36,10 @@ for c in LANGS:
     assert not miss, (c, miss)
 
 # step schemes: the same drawing code as in the program window (web/index.html)
-page_app = open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8").read()
-a = page_app.index("/* step schemes")
-b = page_app.index('document.querySelectorAll("svg[data-ill]")')
-ILL_JS = page_app[a:b]
+# step schemes and station drawings: copies of the program window's code, kept in site/ (ill.js, stancii.js)
+ILL_JS = open(os.path.join(HERE, "ill.js"), encoding="utf-8").read()
+FOTO_JS = open(os.path.join(HERE, "stancii.js"), encoding="utf-8").read()
+ST_KEYS = {"c": "venus-c-e", "e": "venus-c-e", "a": "venus-a", "d": "venus-d", "m": "venus-e-mini"}
 
 
 def size_text(lang):
@@ -116,7 +117,9 @@ def page(lang):
             tags += '<span class="tag">%s %s</span>' % (SUN, html.escape(t["st_pv"]))
         if tested:
             tags += '<span class="tag tested">✓ %s</span>' % html.escape(t["st_tested"])
-        cards += '<div class="st">%s<b>%s</b><div class="tags">%s</div></div>' % (station_svg(kind), name, tags)
+        cards += '<div class="st"><div class="pic" data-st="%s"></div><b>%s</b><div class="tags">%s</div></div>' % (ST_KEYS[kind], name, tags)
+    icons = "".join('<div class="ic"><span class="chip"><img src="%s" width="48" height="48" alt="" loading="lazy"></span><span>%s</span></div>' % (pre + "img/znachok-" + k + ".png", html.escape(n))
+                    for k, n in zip(["classic", "side", "column", "digits", "battery", "glass", "modules", "stack", "stacknum", "ring"], t["icon_names"]))
     faq = "".join('<details><summary>%s</summary><p>%s</p></details>' % (html.escape(t["q%d" % i]), md(t["a%d" % i])) for i in range(1, 8))
     ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Marstek Tray (unofficial)", "operatingSystem": "Windows 10, Windows 11",
           "applicationCategory": "UtilitiesApplication", "softwareVersion": VERSION, "fileSize": "%dKB" % round(SIZE_B / 1024), "downloadUrl": DL,
@@ -147,7 +150,10 @@ def page(lang):
 <meta name="twitter:title" content="{html.escape(t["meta_title"])}">
 <meta name="twitter:description" content="{html.escape(t["meta_desc"])}">
 <meta name="twitter:image" content="{BASE}og.png">
-<meta name="theme-color" content="#0e1014">
+<meta name="theme-color" content="#202020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
 <link rel="icon" type="image/png" href="{pre}favicon.png">
 <link rel="apple-touch-icon" href="{pre}apple-touch-icon.png">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
@@ -155,7 +161,7 @@ def page(lang):
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./">{LOGO}<span>Marstek Tray</span><span class="chip">unofficial</span></a>
+  <a class="brand" href="./">{LOGO}<span>Marstek Tray</span><span class="chip">{html.escape(t["foot_unoff"].split(".")[0].lower())}</span></a>
   <nav><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a></nav>
   <div class="langs">{langs}</div>
   <a class="gh" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -163,7 +169,7 @@ def page(lang):
 
 <main>
 <section class="warn" role="note">
-  <div class="wi">{WARN_IC}</div>
+  <div class="wi">!</div>
   <div><b>{html.escape(t["warn_title"])}</b><p>{html.escape(t["warn_text"])}</p></div>
 </section>
 
@@ -176,10 +182,11 @@ def page(lang):
       <a class="btn" href="{REPO}">{html.escape(t["src_btn"])}</a>
     </div>
     <p class="meta">{html.escape(dl_meta)} · {html.escape(t["hero_note"])}</p>
+    <p class="soon">{html.escape(t["soon"])}</p>
   </div>
-  <div class="hs">
-    <img src="{img(lang + '-main.png')}" width="840" height="620" alt="{html.escape(t["shot1"])}" fetchpriority="high">
-    <div class="tray"><img src="{pre}img/tray-87.png" width="32" height="32" alt=""><span>87%</span><span class="clk">12:34</span></div>
+  <div class="hs" title="{html.escape(t["soon_shots"])}">
+    <img class="win" src="{img(lang + '-okno.png')}" width="1440" height="942" alt="{html.escape(t["shot1"])}" fetchpriority="high">
+    <img class="fly" src="{img(lang + '-vsplyvashka.png')}" width="1008" height="634" alt="{html.escape(t["shot_fly"])}">
   </div>
 </section>
 
@@ -196,18 +203,21 @@ def page(lang):
 </section>
 
 <section class="block">
-  <h2>{html.escape(t["shots_title"])}</h2>
+  <h2>{html.escape(t["shots_title"])}</h2><p class="sub">{html.escape(t["soon_shots"])}</p>
   <div class="shots">
-    <figure><img src="{img(lang + '-found.png')}" width="840" height="620" loading="lazy" alt="{html.escape(t["shot1"])}"><figcaption>{html.escape(t["shot1"])}</figcaption></figure>
-    <figure><img src="{img(lang + '-help.png')}" width="840" height="620" loading="lazy" alt="{html.escape(t["shot2"])}"><figcaption>{html.escape(t["shot2"])}</figcaption></figure>
-    <figure class="wide"><img src="{pre}img/icons.png" width="488" height="240" loading="lazy" alt="{html.escape(t["shot3"])}"><figcaption>{html.escape(t["shot3"])}</figcaption></figure>
+    <figure><img src="{img(lang + '-poshuk.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_search"])}"><figcaption>{html.escape(t["shot_search"])}</figcaption></figure>
+    <figure><img src="{img(lang + '-zaryadka.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_charge"])}"><figcaption>{html.escape(t["shot_charge"])}</figcaption></figure>
+    <figure><img src="{img(lang + '-ip.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_ip"])}"><figcaption>{html.escape(t["shot_ip"])}</figcaption></figure>
+    <figure class="pop"><img src="{img(lang + '-vsplyvashka.png')}" width="1008" height="634" loading="lazy" alt="{html.escape(t["shot_fly"])}"><figcaption>{html.escape(t["shot_fly"])}</figcaption></figure>
+    <figure class="pop"><img src="{img(lang + '-menyu.png')}" width="648" height="512" loading="lazy" alt="{html.escape(t["shot_menu"])}"><figcaption>{html.escape(t["shot_menu"])}</figcaption></figure>
+    <figure class="wide"><div class="icons">{icons}</div><figcaption>{html.escape(t["shot_icons"])}</figcaption></figure>
   </div>
 </section>
 
 <section id="stations" class="block">
   <h2>{html.escape(t["st_title"])}</h2><p class="sub">{html.escape(t["st_sub"])}</p>
   <div class="stations">{cards}</div>
-  <p class="note">{html.escape(t["st_note"])}</p>
+  <p class="note">{html.escape(t["st_draw"])} {html.escape(t["st_note"].split(". ", 1)[-1])}</p>
   <p class="note">{html.escape(t["st_warn"])}</p>
 </section>
 
@@ -219,18 +229,22 @@ def page(lang):
 <section class="final">
   <a class="btn primary big" href="{DL}"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{html.escape(t["dl_btn"])}</a>
   <p class="meta">{html.escape(dl_meta)}</p>
+  <p class="bug"><a href="{BUG_FORM}">{html.escape(t["bug_link"])}</a></p>
 </section>
 </main>
 
 <footer>
   <p><b>{html.escape(t["foot_unoff"])}</b> {html.escape(t["a7"].split(". ", 1)[-1]) if False else ""}</p>
-  <p>{html.escape(t["foot_made"])} · <a href="{REPO}/blob/main/LICENSE">{html.escape(t["foot_license"])}</a> · <a href="{REPO}">GitHub</a></p>
+  <p>{html.escape(t["foot_made"])} · <a href="{REPO}/blob/main/LICENSE">{html.escape(t["foot_license"])}</a> · <a href="{REPO}">GitHub</a> · <a href="{BUG_FORM}">{html.escape(t["bug_link"])}</a></p>
   <p class="langs-f">{" · ".join('<a href="%s" hreflang="%s">%s</a>' % (url(c), c, LNAME[c]) for c in LANGS)}</p>
 </footer>
 <script>
 /* step schemes — the same drawings as in the program window */
 {ILL_JS}
 document.querySelectorAll("svg[data-ill]").forEach(s => {{ s.innerHTML = ILL[s.dataset.ill]; }});
+/* station drawings — the same as in the program window */
+{FOTO_JS}
+document.querySelectorAll("[data-st]").forEach((el, i) => {{ el.innerHTML = FOTO.draw(el.dataset.st, {{ id: "s" + i, soc: 67, status: "", online: true, labels: false }}); }});
 </script>
 </body>
 </html>
