@@ -2,6 +2,8 @@
 
 **English** · [Українська](README.uk.md)
 
+![Read this first: the station is asked once every 2 minutes. Tested on the author's own Venus A: with no pause between requests (0 s) the station hung; once every 2 minutes works without problems. You can make it more often in the app only after a warning — below 2 minutes you alone are responsible for your device and for how it works. This is personal experience of using it, not a guarantee. Unofficial app — use at your own risk.](docs/warning-en.png)
+
 The charge of your Marstek home battery, right next to the Windows clock.
 
 > **Unofficial.** This is a free hobby app. It is not made, endorsed or supported by Marstek.
@@ -41,7 +43,8 @@ Marstek's document warns that turning on the Local API *“may cause certain bui
 
 | Item | What it does |
 |---|---|
-| Refresh now | Asks the station right away (normally once a minute) |
+| Refresh now | Asks the station right away (normally every 2 minutes; not more often than every 30 s) |
+| Update every | 2 min (recommended), 5, 10 or 30 min. More often (1 min, 30 s, 10 s) — only after a warning and “I take full responsibility” |
 | Find station / enter IP… | Opens the window: search again, or type the IP (`192.168.1.50`, or `192.168.1.50:49200` if you set another port in the Marstek app) |
 | Notifications | Running on battery, Low charge, low charge level |
 | Language | Automatic or one of 14 languages |
@@ -69,7 +72,7 @@ The app talks only to your station, inside your home network (UDP). Its window i
 
 ## How “Running on battery” works
 
-The station is asked once a minute. When the charge drops by 1 % (2 % near 100 %) and the next check confirms it, you get the notification — once, until the charge goes up again. With a big battery and a small load this can take some minutes after a power cut.
+The station is asked once every 2 minutes. When the charge drops by 1 % (2 % near 100 %) and the next check confirms it, you get the notification — once, until the charge goes up again. With a big battery and a small load this can take some minutes after a power cut.
 
 ## Build it yourself
 

@@ -182,6 +182,19 @@ w_readonly=Read-only: it only asks the station for its status and never changes 
 w_privacy=Talks only to your station inside your home network. No internet, no cloud, no account.
 w_log=Open the log folder
 w_back=Back
+w_poll_menu=Update every
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(recommended)
+w_poll_more=More often — at your own risk…
+w_risk_title=Ask the station more often than every 2 minutes?
+w_risk_text=Asking the station too often can hang its board. Tested on the author's own Venus A: with no pause between requests (0 s) the station hung; once every 2 minutes works without any problems. This is personal experience of using it, nothing more — not a guarantee.
+w_risk_resp=If you set less than 2 minutes, you alone are responsible for your device and for how it works.
+w_risk_accept=I understand and take full responsibility
+w_risk_set=Set
+w_risk_back=Keep every 2 minutes
+w_risk_done=Done: the station is now asked every {0}.
+w_pollfact=Asks the station once every 2 minutes (you can change it in the icon menu; more often only at your own risk).
 ";
 
         const string UK = @"
@@ -264,6 +277,19 @@ w_readonly=Тільки читає: лише питає в станції ста
 w_privacy=Говорить тільки з твоєю станцією в домашній мережі. Без інтернету, хмари й акаунта.
 w_log=Відкрити папку журналу
 w_back=Назад
+w_poll_menu=Оновлювати кожні
+w_poll_min={0} хв
+w_poll_sec={0} с
+w_poll_rec=(рекомендовано)
+w_poll_more=Частіше — на свій ризик…
+w_risk_title=Питати станцію частіше, ніж раз на 2 хвилини?
+w_risk_text=Занадто часті запити можуть повісити плату станції. Перевірено на власній Venus A автора: без паузи між запитами (0 с) станція зависала, раз на 2 хвилини — працює без жодних проблем. Це особистий досвід використання, не більше, і не гарантія.
+w_risk_resp=Якщо ставиш менше 2 хвилин — за свій пристрій і за те, як він працюватиме, відповідаєш сам.
+w_risk_accept=Розумію і беру повну відповідальність на себе
+w_risk_set=Встановити
+w_risk_back=Залишити раз на 2 хвилини
+w_risk_done=Готово: тепер станцію питає кожні {0}.
+w_pollfact=Питає станцію раз на 2 хвилини (змінити можна в меню значка; частіше — лише на свій ризик).
 ";
 
         const string PL = @"
@@ -346,6 +372,19 @@ w_readonly=Tylko odczyt: pyta stację wyłącznie o stan i nigdy nie zmienia jej
 w_privacy=Rozmawia tylko z Twoją stacją w sieci domowej. Bez internetu, chmury i konta.
 w_log=Otwórz folder dziennika
 w_back=Wstecz
+w_poll_menu=Odświeżaj co
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(zalecane)
+w_poll_more=Częściej — na własne ryzyko…
+w_risk_title=Pytać stację częściej niż co 2 minuty?
+w_risk_text=Zbyt częste zapytania mogą zawiesić płytę stacji. Sprawdzone na własnej Venus A autora: bez przerwy między zapytaniami (0 s) stacja się zawieszała, co 2 minuty — działa bez żadnych problemów. To osobiste doświadczenie z używania, nic więcej, a nie gwarancja.
+w_risk_resp=Jeśli ustawisz mniej niż 2 minuty, sam odpowiadasz za swoje urządzenie i za to, jak będzie działać.
+w_risk_accept=Rozumiem i biorę pełną odpowiedzialność
+w_risk_set=Ustaw
+w_risk_back=Zostaw co 2 minuty
+w_risk_done=Gotowe: stacja jest teraz pytana co {0}.
+w_pollfact=Pyta stację co 2 minuty (zmienisz to w menu ikony; częściej — tylko na własne ryzyko).
 ";
 
         const string DE = @"
@@ -428,6 +467,19 @@ w_readonly=Nur lesen: fragt die Station nur nach dem Status und ändert nie ihre
 w_privacy=Spricht nur mit deiner Station im Heimnetz. Kein Internet, keine Cloud, kein Konto.
 w_log=Log-Ordner öffnen
 w_back=Zurück
+w_poll_menu=Aktualisieren alle
+w_poll_min={0} Min.
+w_poll_sec={0} s
+w_poll_rec=(empfohlen)
+w_poll_more=Häufiger – auf eigenes Risiko…
+w_risk_title=Die Station öfter als alle 2 Minuten abfragen?
+w_risk_text=Zu häufige Abfragen können die Platine der Station aufhängen. Getestet an der eigenen Venus A des Autors: ohne Pause zwischen den Abfragen (0 s) hing die Station, alle 2 Minuten läuft sie ohne Probleme. Das ist persönliche Erfahrung aus der Nutzung, nicht mehr – und keine Garantie.
+w_risk_resp=Wenn du weniger als 2 Minuten einstellst, bist du allein für dein Gerät verantwortlich und dafür, wie es läuft.
+w_risk_accept=Ich verstehe das und übernehme die volle Verantwortung
+w_risk_set=Einstellen
+w_risk_back=Bei 2 Minuten bleiben
+w_risk_done=Fertig: Die Station wird jetzt alle {0} abgefragt.
+w_pollfact=Fragt die Station alle 2 Minuten ab (änderbar im Symbolmenü; häufiger nur auf eigenes Risiko).
 ";
 
         const string PT = @"
@@ -510,6 +562,19 @@ w_readonly=Só leitura: apenas pergunta o estado à estação e nunca muda as co
 w_privacy=Conversa só com a sua estação dentro da rede doméstica. Sem internet, nuvem ou conta.
 w_log=Abrir a pasta do log
 w_back=Voltar
+w_poll_menu=Atualizar a cada
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(recomendado)
+w_poll_more=Com mais frequência — por sua conta e risco…
+w_risk_title=Consultar a estação com mais frequência que a cada 2 minutos?
+w_risk_text=Consultas frequentes demais podem travar a placa da estação. Testado na própria Venus A do autor: sem pausa entre as consultas (0 s) a estação travou; a cada 2 minutos funciona sem problemas. É experiência pessoal de uso, nada mais — não é garantia.
+w_risk_resp=Se você definir menos de 2 minutos, a responsabilidade pelo seu aparelho e pelo funcionamento dele é só sua.
+w_risk_accept=Entendo e assumo total responsabilidade
+w_risk_set=Definir
+w_risk_back=Manter a cada 2 minutos
+w_risk_done=Pronto: agora a estação é consultada a cada {0}.
+w_pollfact=Consulta a estação a cada 2 minutos (dá para mudar no menu do ícone; com mais frequência só por sua conta e risco).
 ";
 
         const string JA = @"
@@ -592,6 +657,19 @@ w_readonly=読み取り専用: ステーションの状態を問い合わせる�
 w_privacy=通信するのはホームネットワーク内のステーションだけです。インターネット、クラウド、アカウントは使いません。
 w_log=ログフォルダーを開く
 w_back=戻る
+w_poll_menu=更新間隔
+w_poll_min={0} 分
+w_poll_sec={0} 秒
+w_poll_rec=（推奨）
+w_poll_more=もっと頻繁に — 自己責任で…
+w_risk_title=2 分より短い間隔でステーションに問い合わせますか？
+w_risk_text=問い合わせが多すぎると、ステーションの基板が固まることがあります。作者自身の Venus A で確認：間隔なし（0 秒）ではステーションが固まり、2 分ごとなら問題なく動きます。これは個人の使用経験にすぎず、保証ではありません。
+w_risk_resp=2 分未満に設定する場合、機器とその動作についての責任はすべてご自身にあります。
+w_risk_accept=理解したうえで、すべての責任を負います
+w_risk_set=設定
+w_risk_back=2 分ごとのままにする
+w_risk_done=完了：ステーションへの問い合わせは {0} ごとになりました。
+w_pollfact=ステーションへの問い合わせは 2 分ごと（アイコンのメニューで変更可。より短い間隔は自己責任）。
 ";
 
         const string KO = @"
@@ -674,6 +752,19 @@ w_readonly=읽기 전용: 스테이션에 상태만 묻고 설정은 절대 바�
 w_privacy=홈 네트워크 안의 스테이션하고만 통신합니다. 인터넷, 클라우드, 계정이 필요 없습니다.
 w_log=로그 폴더 열기
 w_back=뒤로
+w_poll_menu=업데이트 간격
+w_poll_min={0}분
+w_poll_sec={0}초
+w_poll_rec=(권장)
+w_poll_more=더 자주 — 본인 책임…
+w_risk_title=2분보다 자주 스테이션에 물어볼까요?
+w_risk_text=너무 자주 물어보면 스테이션 보드가 멈출 수 있습니다. 작성자 본인의 Venus A에서 확인: 요청 사이에 쉬는 시간이 없으면(0초) 스테이션이 멈췄고, 2분마다는 문제없이 작동합니다. 이는 개인 사용 경험일 뿐이며 보증이 아닙니다.
+w_risk_resp=2분 미만으로 설정하면 기기와 그 작동에 대한 책임은 전적으로 본인에게 있습니다.
+w_risk_accept=이해했으며 모든 책임을 집니다
+w_risk_set=설정
+w_risk_back=2분마다로 유지
+w_risk_done=완료: 이제 {0}마다 스테이션에 물어봅니다.
+w_pollfact=2분마다 스테이션에 물어봅니다(아이콘 메뉴에서 변경 가능, 더 자주는 본인 책임).
 ";
 
         const string RU = @"
@@ -756,6 +847,19 @@ w_readonly=Только читает: лишь спрашивает у стан�
 w_privacy=Говорит только с твоей станцией в домашней сети. Без интернета, облака и аккаунта.
 w_log=Открыть папку журнала
 w_back=Назад
+w_poll_menu=Обновлять каждые
+w_poll_min={0} мин
+w_poll_sec={0} с
+w_poll_rec=(рекомендуется)
+w_poll_more=Чаще — на свой риск…
+w_risk_title=Спрашивать станцию чаще, чем раз в 2 минуты?
+w_risk_text=Слишком частые запросы могут повесить плату станции. Проверено на собственной Venus A автора: без паузы между запросами (0 с) станция зависала, раз в 2 минуты — работает без проблем. Это личный опыт использования, не больше, и не гарантия.
+w_risk_resp=Если ставишь меньше 2 минут — за свое устройство и за то, как оно будет работать, отвечаешь сам.
+w_risk_accept=Понимаю и беру полную ответственность на себя
+w_risk_set=Установить
+w_risk_back=Оставить раз в 2 минуты
+w_risk_done=Готово: теперь станцию спрашивает каждые {0}.
+w_pollfact=Спрашивает станцию раз в 2 минуты (изменить можно в меню значка; чаще — только на свой риск).
 ";
 
         const string ES = @"
@@ -838,6 +942,19 @@ w_readonly=Solo lectura: únicamente pregunta a la estación su estado y nunca c
 w_privacy=Habla solo con tu estación dentro de tu red doméstica. Sin internet, sin nube y sin cuenta.
 w_log=Abrir la carpeta del registro
 w_back=Volver
+w_poll_menu=Actualizar cada
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(recomendado)
+w_poll_more=Más a menudo: bajo tu responsabilidad…
+w_risk_title=¿Consultar la estación más a menudo que cada 2 minutos?
+w_risk_text=Consultar la estación con demasiada frecuencia puede colgar su placa. Probado en la propia Venus A del autor: sin pausa entre consultas (0 s) la estación se colgó; cada 2 minutos funciona sin ningún problema. Es experiencia personal de uso, nada más, y no una garantía.
+w_risk_resp=Si pones menos de 2 minutos, tú eres el único responsable de tu equipo y de cómo funcione.
+w_risk_accept=Lo entiendo y asumo toda la responsabilidad
+w_risk_set=Aplicar
+w_risk_back=Dejar cada 2 minutos
+w_risk_done=Listo: ahora la estación se consulta cada {0}.
+w_pollfact=Consulta la estación cada 2 minutos (se puede cambiar en el menú del icono; más a menudo, solo bajo tu responsabilidad).
 ";
 
         const string FR = @"
@@ -920,6 +1037,19 @@ w_readonly=Lecture seule : elle demande seulement son état à la station et ne 
 w_privacy=Elle ne parle qu'à ta station, dans ton réseau domestique. Pas d'internet, pas de cloud, pas de compte.
 w_log=Ouvrir le dossier du journal
 w_back=Retour
+w_poll_menu=Actualiser toutes les
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(recommandé)
+w_poll_more=Plus souvent — à tes risques…
+w_risk_title=Interroger la station plus souvent que toutes les 2 minutes ?
+w_risk_text=Interroger la station trop souvent peut bloquer sa carte. Testé sur la propre Venus A de l'auteur : sans pause entre les requêtes (0 s), la station s'est bloquée ; toutes les 2 minutes, elle fonctionne sans aucun problème. C'est une expérience personnelle d'utilisation, rien de plus — pas une garantie.
+w_risk_resp=Si tu mets moins de 2 minutes, tu es seul responsable de ton appareil et de son fonctionnement.
+w_risk_accept=Je comprends et j'assume l'entière responsabilité
+w_risk_set=Appliquer
+w_risk_back=Garder toutes les 2 minutes
+w_risk_done=C'est fait : la station est maintenant interrogée toutes les {0}.
+w_pollfact=Interroge la station toutes les 2 minutes (modifiable dans le menu de l'icône ; plus souvent, uniquement à tes risques).
 ";
 
         const string IT = @"
@@ -1002,6 +1132,19 @@ w_readonly=Sola lettura: chiede alla stazione solo lo stato e non cambia mai le 
 w_privacy=Parla solo con la tua stazione nella rete di casa. Niente internet, cloud o account.
 w_log=Apri la cartella del registro
 w_back=Indietro
+w_poll_menu=Aggiorna ogni
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(consigliato)
+w_poll_more=Più spesso — a tuo rischio…
+w_risk_title=Interrogare la stazione più spesso di ogni 2 minuti?
+w_risk_text=Interrogare la stazione troppo spesso può bloccarne la scheda. Provato sulla Venus A dell'autore: senza pausa tra le richieste (0 s) la stazione si è bloccata; ogni 2 minuti funziona senza alcun problema. È esperienza personale d'uso, niente di più, e non una garanzia.
+w_risk_resp=Se imposti meno di 2 minuti, sei l'unico responsabile del tuo dispositivo e di come funziona.
+w_risk_accept=Ho capito e mi assumo ogni responsabilità
+w_risk_set=Imposta
+w_risk_back=Lascia ogni 2 minuti
+w_risk_done=Fatto: ora la stazione viene interrogata ogni {0}.
+w_pollfact=Interroga la stazione ogni 2 minuti (si cambia dal menu dell'icona; più spesso solo a tuo rischio).
 ";
 
         const string TR = @"
@@ -1084,6 +1227,19 @@ w_readonly=Yalnızca okur: istasyona sadece durumunu sorar, ayarlarını asla de
 w_privacy=Yalnızca ev ağındaki istasyonunla konuşur. İnternet, bulut ve hesap yok.
 w_log=Günlük klasörünü aç
 w_back=Geri
+w_poll_menu=Güncelleme sıklığı
+w_poll_min={0} dk
+w_poll_sec={0} sn
+w_poll_rec=(önerilen)
+w_poll_more=Daha sık — riski sana ait…
+w_risk_title=İstasyon 2 dakikadan daha sık sorgulansın mı?
+w_risk_text=İstasyonu çok sık sorgulamak kartını kilitleyebilir. Yazarın kendi Venus A'sında denendi: istekler arasında bekleme olmadan (0 sn) istasyon kilitlendi; 2 dakikada bir ise sorunsuz çalışıyor. Bu yalnızca kişisel kullanım deneyimidir, garanti değildir.
+w_risk_resp=2 dakikadan az ayarlarsan cihazından ve nasıl çalışacağından yalnızca sen sorumlusun.
+w_risk_accept=Anladım ve tüm sorumluluğu üstleniyorum
+w_risk_set=Ayarla
+w_risk_back=2 dakikada bir kalsın
+w_risk_done=Tamam: istasyon artık her {0} sorgulanıyor.
+w_pollfact=İstasyonu 2 dakikada bir sorgular (simge menüsünden değiştirilebilir; daha sık yalnızca riski sana ait olmak üzere).
 ";
 
         const string ZH = @"
@@ -1166,6 +1322,19 @@ w_readonly=只读：只向储能站询问状态，绝不修改它的设置。
 w_privacy=只与家庭网络中的储能站通信。不连互联网、不用云、不需要账号。
 w_log=打开日志文件夹
 w_back=返回
+w_poll_menu=刷新间隔
+w_poll_min={0} 分钟
+w_poll_sec={0} 秒
+w_poll_rec=（推荐）
+w_poll_more=更频繁——风险自负…
+w_risk_title=要比每 2 分钟更频繁地查询储能站吗？
+w_risk_text=查询过于频繁可能会让储能站的主板卡死。作者在自己的 Venus A 上试过：请求之间不留间隔（0 秒）时储能站卡死了，每 2 分钟一次则完全没有问题。这只是个人使用经验，不是保证。
+w_risk_resp=如果设置为少于 2 分钟，你的设备及其运行情况完全由你自己负责。
+w_risk_accept=我已了解，并承担全部责任
+w_risk_set=设置
+w_risk_back=保持每 2 分钟
+w_risk_done=完成：现在每 {0} 查询一次储能站。
+w_pollfact=每 2 分钟查询一次储能站（可在图标菜单中修改；更频繁则风险自负）。
 ";
 
         const string FI = @"
@@ -1248,6 +1417,19 @@ w_readonly=Vain luku: kysyy asemalta vain tilan eikä koskaan muuta sen asetuksi
 w_privacy=Puhuu vain kotiverkkosi aseman kanssa. Ei internetiä, pilveä eikä tiliä.
 w_log=Avaa lokikansio
 w_back=Takaisin
+w_poll_menu=Päivitä joka
+w_poll_min={0} min
+w_poll_sec={0} s
+w_poll_rec=(suositus)
+w_poll_more=Useammin — omalla vastuulla…
+w_risk_title=Kysytäänkö asemalta useammin kuin 2 minuutin välein?
+w_risk_text=Liian tiheät kyselyt voivat jumittaa aseman piirilevyn. Testattu tekijän omalla Venus A:lla: ilman taukoa kyselyjen välillä (0 s) asema jumittui, 2 minuutin välein se toimii ongelmitta. Tämä on henkilökohtaista käyttökokemusta, ei muuta — eikä takuu.
+w_risk_resp=Jos asetat alle 2 minuuttia, vastaat itse laitteestasi ja sen toiminnasta.
+w_risk_accept=Ymmärrän ja otan täyden vastuun
+w_risk_set=Aseta
+w_risk_back=Pidä 2 minuutin välein
+w_risk_done=Valmis: asemalta kysytään nyt {0} välein.
+w_pollfact=Kysyy asemalta 2 minuutin välein (muutettavissa kuvakkeen valikosta; useammin vain omalla vastuulla).
 ";
     }
 }

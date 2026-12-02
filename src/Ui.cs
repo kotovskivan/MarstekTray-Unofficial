@@ -192,6 +192,18 @@ namespace MarstekTray
                     try { Process.Start("explorer.exe", "\"" + Log.Dir + "\""); } catch { }
                     s.Json(new Dictionary<string, object>());
                     return;
+                case "/api/poll":
+                    {
+                        int sec = 0;
+                        bool acc = b.TryGetValue("accept", out v) && v is bool && (bool)v;
+                        if (b.TryGetValue("sec", out v)) int.TryParse(Convert.ToString(v), out sec);
+                        bool ok = false;
+                        App.UiCall(delegate { ok = App.SetPoll(sec, acc); });
+                        Dictionary<string, object> st = App.UiState();
+                        st["ok"] = ok;
+                        s.Json(st);
+                        return;
+                    }
                 case "/api/ble":
                     Dictionary<string, object> no = new Dictionary<string, object>();
                     no["ok"] = false;

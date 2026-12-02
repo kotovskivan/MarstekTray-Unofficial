@@ -608,6 +608,10 @@ T["fi"] = dict(
     w_back="Takaisin",
 )
 
+# poll interval texts (teksty-opros.py next to this file)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "teksty-opros.py"), encoding="utf-8").read())
+for _c in X:
+    T[_c].update(X[_c])
 codes = ["en", "uk", "pl", "de", "pt", "ja", "ko", "ru", "es", "fr", "it", "tr", "zh", "fi"]
 keys = list(T["en"].keys())
 for c in codes:

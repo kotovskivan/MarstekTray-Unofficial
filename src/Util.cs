@@ -17,6 +17,9 @@ namespace MarstekTray
     {
         public string Ip = "", Mac = "", Name = "", Lang = "auto";
         public int Port = Station.DefaultPort, Low = 20;
+        // how often the station is asked, seconds. Default 2 min (tested on the author's own Venus A: 0 s hung the station, 2 min is fine)
+        public const int SafePoll = 120, MinPoll = 10;
+        public int Poll = SafePoll;
         public bool NotifyLow = true, NotifyBattery = true, Autostart = true;
         public bool Existed;
 
@@ -60,6 +63,7 @@ namespace MarstekTray
                         case "name": c.Name = v; break;
                         case "lang": c.Lang = v; break;
                         case "low": if (int.TryParse(v, out n) && n > 0 && n < 100) c.Low = n; break;
+                        case "poll": if (int.TryParse(v, out n) && n >= MinPoll && n <= 24 * 3600) c.Poll = n; break;
                         case "notify_low": c.NotifyLow = v != "0"; break;
                         case "notify_battery": c.NotifyBattery = v != "0"; break;
                         case "autostart": c.Autostart = v != "0"; break;
@@ -77,7 +81,7 @@ namespace MarstekTray
                 Directory.CreateDirectory(Dir);
                 string[] lines = {
                     "# Marstek Tray (unofficial) settings",
-                    "ip=" + Ip, "port=" + Port, "mac=" + Mac, "name=" + Name, "lang=" + Lang, "low=" + Low,
+                    "ip=" + Ip, "port=" + Port, "mac=" + Mac, "name=" + Name, "lang=" + Lang, "low=" + Low, "poll=" + Poll,
                     "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0)
                 };
                 File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));

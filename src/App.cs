@@ -131,6 +131,7 @@ namespace MarstekTray
         Reading last;
         DateTime lastSearch = DateTime.MinValue;
         string lastTip = "";
+        DateTime pollAt = DateTime.MinValue;
         // trend / notifications
         int? lastSoc, peak;
         int dir, fallingPolls;
@@ -165,13 +166,13 @@ namespace MarstekTray
             ThreadPool.RegisterWaitForSingleObject(quitEv, delegate { Post(Exit); }, null, -1, false);
 
             timer = new System.Windows.Forms.Timer();
-            timer.Interval = 60 * 1000;
+            timer.Interval = 10 * 1000;
             timer.Tick += delegate { Tick(); };
             timer.Start();
             // while the window is open and there is no station yet: search again and again (the window closes when found)
             fast = new System.Windows.Forms.Timer();
             fast.Interval = 2000;
-            fast.Tick += delegate { if (!cfg.HasStation && Ui.IsOpen && !searching && (DateTime.Now - searchEnd).TotalSeconds >= 4) Search(false); };
+            fast.Tick += delegate { if (!cfg.HasStation && Ui.IsOpen && !searching && choices.Count < 2 && (DateTime.Now - searchEnd).TotalSeconds >= 4) Search(false); };
             fast.Start();
 
             Ui.Start(this);
@@ -186,7 +187,7 @@ namespace MarstekTray
 
         void Tick()
         {
-            if (cfg.HasStation) Poll();
+            if (cfg.HasStation) { if ((DateTime.Now - pollAt).TotalSeconds >= cfg.Poll - 1) Poll(); }
             else if (!Ui.IsOpen && (DateTime.Now - lastSearch).TotalMinutes >= 3) Search(false);
         }
 
@@ -196,6 +197,7 @@ namespace MarstekTray
         {
             if (polling || !cfg.HasStation) return;
             polling = true;
+            pollAt = DateTime.Now;
             string ip = cfg.Ip;
             int port = cfg.Port;
             ThreadPool.QueueUserWorkItem(delegate
@@ -321,6 +323,8 @@ namespace MarstekTray
             d["searching"] = searching;
             d["searches"] = searches;
             d["ble"] = false;
+            d["poll"] = cfg.Poll;
+            d["pollText"] = PollText(cfg.Poll);
             if (cfg.HasStation)
             {
                 Dictionary<string, object> s = new Dictionary<string, object>();
@@ -538,7 +542,11 @@ namespace MarstekTray
             if (u.Length > 0) Info(u);
             menu.Items.Add(new ToolStripSeparator());
 
-            if (cfg.HasStation) Item(menu.Items, Lang.T("refresh"), delegate { Poll(); });
+            if (cfg.HasStation)
+            {
+                ToolStripMenuItem rf = Item(menu.Items, Lang.T("refresh"), delegate { if ((DateTime.Now - pollAt).TotalSeconds >= 30) Poll(); });
+                rf.Enabled = (DateTime.Now - pollAt).TotalSeconds >= 30;
+            }
             Item(menu.Items, Lang.T("find"), delegate { if (cfg.HasStation) Ui.Open("find"); else Search(true); });
 
             ToolStripMenuItem notify = new ToolStripMenuItem(Lang.T("notify"));
@@ -554,6 +562,18 @@ namespace MarstekTray
                 li.Checked = cfg.Low == v;
             }
             menu.Items.Add(notify);
+
+            ToolStripMenuItem every = new ToolStripMenuItem(Lang.T("w_poll_menu"));
+            foreach (int sec in new int[] { 120, 300, 600, 1800 })
+            {
+                int v = sec;
+                ToolStripMenuItem pi = Item(every.DropDownItems, PollText(v) + (v == Config.SafePoll ? " " + Lang.T("w_poll_rec") : ""), delegate { SetPoll(v); });
+                pi.Checked = cfg.Poll == v;
+            }
+            every.DropDownItems.Add(new ToolStripSeparator());
+            ToolStripMenuItem risky = Item(every.DropDownItems, Lang.T("w_poll_more") + (cfg.Poll < Config.SafePoll ? " (" + PollText(cfg.Poll) + ")" : ""), delegate { Ui.Open("interval"); });
+            risky.Checked = cfg.Poll < Config.SafePoll;
+            menu.Items.Add(every);
 
             ToolStripMenuItem lang = new ToolStripMenuItem(Lang.T("language"));
             ToolStripMenuItem auto = Item(lang.DropDownItems, Lang.T("auto"), delegate { SetLang("auto"); });
@@ -591,6 +611,22 @@ namespace MarstekTray
             i.Click += click;
             to.Add(i);
             return i;
+        }
+
+        public static string PollText(int sec)
+        {
+            return sec >= 60 && sec % 60 == 0 ? Lang.F("w_poll_min", sec / 60) : Lang.F("w_poll_sec", sec);
+        }
+
+        // from the menu (2 min and more) or from the risk window (less than 2 min, only after "I take full responsibility")
+        public bool SetPoll(int sec, bool accepted = false)
+        {
+            if (sec < Config.MinPoll) return false;
+            if (sec < Config.SafePoll && !accepted) return false;
+            cfg.Poll = sec;
+            cfg.Save();
+            Log.Write("poll every " + sec + " s" + (sec < Config.SafePoll ? " (below 2 min, accepted the risk)" : ""));
+            return true;
         }
 
         public void SetLang(string code)

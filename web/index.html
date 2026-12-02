@@ -131,6 +131,18 @@ h2 { font: 600 17px/1.3 var(--font-d); }
 .fact span { color: var(--mute); }
 .ver { color: var(--faint); margin-top: 14px; font-size: 13px; }
 
+/* risk window */
+.card.risk { border-color: rgba(242,182,50,.45); }
+.card.risk .cap { align-items: flex-start; }
+.card.risk .cap p { color: var(--text); }
+.resp { margin-top: 12px !important; color: var(--text) !important; font-weight: 600; }
+.opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.opt { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); cursor: pointer; font-weight: 600; }
+.opt.on { border-color: var(--warn); box-shadow: 0 0 0 3px rgba(242,182,50,.18); }
+.chk { display: flex; gap: 10px; align-items: center; margin-top: 16px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--warn); }
+.btn.warnbtn { background: var(--warn); border-color: transparent; color: #1b1300; }
+
 @media (max-width: 620px) { .step { grid-template-columns: 34px 1fr; } .ill { display: none; } main { padding: 20px; } }
 </style>
 </head>
@@ -225,6 +237,20 @@ h2 { font: 600 17px/1.3 var(--font-d); }
     <div class="row" style="margin-top:22px"><button class="btn" id="researchBtn" data-t="w_change"></button></div>
   </section>
 
+  <!-- more often than every 2 minutes: only at the user's own risk -->
+  <section class="view" id="v-interval">
+    <h1 data-t="w_risk_title"></h1>
+    <div class="card risk">
+      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5l8 14H2z" stroke="var(--warn)" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4M10 14.3v.2" stroke="var(--warn)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <p style="margin:0" data-t="w_risk_text"></p></div>
+      <p class="resp" data-t="w_risk_resp"></p>
+    </div>
+    <div class="opts" id="riskOpts"></div>
+    <label class="chk"><input type="checkbox" id="riskOk"><span data-t="w_risk_accept"></span></label>
+    <div class="row" style="margin-top:16px"><button class="btn warnbtn" id="riskSet" disabled data-t="w_risk_set"></button><button class="btn primary" id="riskBack" data-t="w_risk_back"></button></div>
+    <div class="msg" id="riskMsg"></div>
+  </section>
+
   <!-- about -->
   <section class="view" id="v-about">
     <h1>Marstek Tray <span class="chip" style="vertical-align:middle" data-t="w_unoff_chip"></span></h1>
@@ -232,6 +258,7 @@ h2 { font: 600 17px/1.3 var(--font-d); }
       <div class="fact"><svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.3" stroke="var(--warn)" stroke-width="1.5"/><path d="M9 5v5M9 12.6v.2" stroke="var(--warn)" stroke-width="1.7" stroke-linecap="round"/></svg><span data-t="w_unofficial"></span></div>
       <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2 9s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" stroke="var(--accent)" stroke-width="1.5"/><circle cx="9" cy="9" r="2.2" fill="var(--accent)"/></svg><span data-t="w_readonly"></span></div>
       <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2.5 8.5L9 3l6.5 5.5V15a1 1 0 01-1 1h-11a1 1 0 01-1-1z" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-t="w_privacy"></span></div>
+      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.3" stroke="var(--accent)" stroke-width="1.5"/><path d="M9 5v4.2l2.8 1.8" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg><span data-t="w_pollfact"></span></div>
     </div>
     <div class="row" style="margin-top:18px"><button class="btn" id="logBtn" data-t="w_log"></button><button class="btn" id="backBtn" data-t="w_back"></button></div>
     <p class="ver" id="ver"></p>
@@ -281,8 +308,9 @@ function render() {
   if (!S) return;
   texts();
   // the tray menu opened the window for "About" (or for searching): follow it
-  if (S.view !== srvView) { srvView = S.view; forced = S.view === "about" ? "about" : null; view = null; }
+  if (S.view !== srvView) { srvView = S.view; forced = (S.view === "about" || S.view === "interval") ? S.view : null; view = null; }
   if (forced === "about") { show("about"); return; }
+  if (forced === "interval") { riskRender(); show("interval"); return; }
   const st = S.station;
   if (st && (foundShown || S.view === "search" || view === "search" || view === "help" || view === "choose")) {
     if (!foundShown) {
@@ -359,6 +387,30 @@ $("bleBtn").onclick = async () => {
   try { const r = await api("/api/ble", {}); m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.text; } catch (e) { m.className = "msg err"; m.textContent = String(e); }
   $("bleBtn").disabled = false;
 };
+// less than 2 minutes: choose, tick "I take full responsibility", then Set
+let riskSec = 0;
+function fmtPoll(sec) { return sec >= 60 && sec % 60 === 0 ? T("w_poll_min").replace("{0}", sec / 60) : T("w_poll_sec").replace("{0}", sec); }
+function riskRender() {
+  const box = $("riskOpts");
+  if (box.dataset.lang !== S.lang) {
+    box.dataset.lang = S.lang; box.innerHTML = "";
+    [60, 30, 10].forEach(sec => { const b = document.createElement("button"); b.className = "opt"; b.dataset.sec = sec; b.textContent = fmtPoll(sec);
+      b.onclick = () => { riskSec = sec; box.querySelectorAll(".opt").forEach(o => o.classList.toggle("on", o === b)); riskBtn(); }; box.appendChild(b); });
+  }
+  riskBtn();
+}
+function riskBtn() { $("riskSet").disabled = !(riskSec && $("riskOk").checked); }
+$("riskOk").onchange = riskBtn;
+$("riskSet").onclick = async () => {
+  const r = await api("/api/poll", { sec: riskSec, accept: $("riskOk").checked });
+  const m = $("riskMsg"); m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.ok ? T("w_risk_done").replace("{0}", r.pollText) : "—";
+};
+$("riskBack").onclick = async () => {
+  const r = await api("/api/poll", { sec: 120 });
+  $("riskOk").checked = false; riskSec = 0; $("riskOpts").querySelectorAll(".opt").forEach(o => o.classList.remove("on")); riskBtn();
+  const m = $("riskMsg"); m.className = "msg ok"; m.textContent = T("w_risk_done").replace("{0}", r.pollText);
+};
+
 document.addEventListener("keydown", e => { if (e.key === "Escape" && forced) { forced = null; view = null; render(); } });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
 
