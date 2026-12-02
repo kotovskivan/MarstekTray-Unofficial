@@ -17,7 +17,7 @@ The charge of your Marstek home battery, right next to the Windows clock.
 - Shows the charge in **%** as a tray icon: green, yellow below 50 %, red when low.
 - Click the icon (or **Marstek Tray** in the Start menu): the program window with the charge, capacity in kWh, grid / backup socket / solar power, work mode, status and the time of the last update. Close it — the app stays next to the clock.
 - Notifications: **Running on battery** (the charge starts going down) and **Low charge** (below 20 %; you can choose 10 / 20 / 30 / 50 %).
-- **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; it closes by itself when the station is found. Typing the IP is there too, as a last resort.
+- **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; as soon as the station is found, it shows its data. Typing the IP is there too, as a last resort.
 - Starts with Windows, no admin rights needed. You can turn this off in the icon menu.
 - **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `Bat.GetStatus`). It never changes any setting of the station.
 - 4 languages: English, Ukrainian, Polish, German. One small exe, no installer, nothing else to install (Windows 10 / 11; the window opens in Microsoft Edge, which is part of Windows).
