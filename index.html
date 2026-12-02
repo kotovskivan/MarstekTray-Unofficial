@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marstek Tray (unofficial) — your Marstek battery&#x27;s charge next to the Windows clock</title>
+<meta name="description" content="Free unofficial Windows tray app for Marstek Venus home batteries: charge in % next to the clock, finds the station by itself over the Local API, read-only, no cloud.">
+<link rel="canonical" href="https://kotovskivan.github.io/MarstekTray-Unofficial/">
+<link rel="alternate" hreflang="en" href="https://kotovskivan.github.io/MarstekTray-Unofficial/">
+<link rel="alternate" hreflang="uk" href="https://kotovskivan.github.io/MarstekTray-Unofficial/uk/">
+<link rel="alternate" hreflang="pl" href="https://kotovskivan.github.io/MarstekTray-Unofficial/pl/">
+<link rel="alternate" hreflang="de" href="https://kotovskivan.github.io/MarstekTray-Unofficial/de/">
+<link rel="alternate" hreflang="x-default" href="https://kotovskivan.github.io/MarstekTray-Unofficial/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Marstek Tray (unofficial)">
+<meta property="og:title" content="Marstek Tray (unofficial) — your Marstek battery&#x27;s charge next to the Windows clock">
+<meta property="og:description" content="Free unofficial Windows tray app for Marstek Venus home batteries: charge in % next to the clock, finds the station by itself over the Local API, read-only, no cloud.">
+<meta property="og:url" content="https://kotovskivan.github.io/MarstekTray-Unofficial/">
+<meta property="og:image" content="https://kotovskivan.github.io/MarstekTray-Unofficial/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Marstek Tray: the charge of a Marstek home battery next to the Windows clock">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Marstek Tray (unofficial) — your Marstek battery&#x27;s charge next to the Windows clock">
+<meta name="twitter:description" content="Free unofficial Windows tray app for Marstek Venus home batteries: charge in % next to the clock, finds the station by itself over the Local API, read-only, no cloud.">
+<meta name="twitter:image" content="https://kotovskivan.github.io/MarstekTray-Unofficial/og.png">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Marstek Tray (unofficial)", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "softwareVersion": "1.0.0", "fileSize": "199KB", "downloadUrl": "https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe", "url": "https://kotovskivan.github.io/MarstekTray-Unofficial/", "inLanguage": "en", "license": "https://opensource.org/licenses/MIT", "description": "Free unofficial Windows tray app for Marstek Venus home batteries: charge in % next to the clock, finds the station by itself over the Local API, read-only, no cloud.", "image": "https://kotovskivan.github.io/MarstekTray-Unofficial/og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<style>:root {
+  --bg: #0e1014; --surface: #161a20; --surface2: #1c2129; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+  --text: #e9edf2; --mute: #98a2ad; --faint: #6b7480;
+  --accent: #2fbf5b; --accent-2: #7fe39a; --accent-ink: #06210f; --warn: #f2b632; --err: #ff6b6b;
+  --phone: #0a0c10; --screen: #1a1f27; --screen-row: #262c36;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-d: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --surface2: #eef1f5; --line: rgba(15,23,42,.08); --line2: rgba(15,23,42,.16);
+    --text: #12161c; --mute: #5b6571; --faint: #8a939e;
+    --accent: #1f9d48; --accent-2: #1f9d48; --accent-ink: #ffffff; --warn: #b7791f;
+    --phone: #1b1f26; --screen: #f3f5f8; --screen-row: #dde2e8;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; display: block; }
+code { font: 600 .88em/1 Consolas, "SF Mono", monospace; background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: var(--text); }
+main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font: 600 16px/1 var(--font-d); }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 24px; height: 24px; }
+.chip { font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); border: 1px solid var(--line2); border-radius: 999px; padding: 4px 8px; }
+.top nav { display: flex; gap: 18px; margin-left: auto; }
+.top nav a { color: var(--mute); font-size: 15px; }
+.top nav a:hover { color: var(--text); text-decoration: none; }
+.langs { display: flex; gap: 2px; background: var(--surface2); border-radius: 9px; padding: 3px; }
+.langs a { color: var(--mute); font: 600 12.5px/1 var(--font); padding: 6px 8px; border-radius: 6px; }
+.langs a.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.langs a:hover { text-decoration: none; color: var(--text); }
+.gh { color: var(--mute); display: flex; }
+.gh svg { width: 22px; height: 22px; }
+.gh:hover { color: var(--text); }
+
+/* warning */
+.warn { display: flex; gap: 18px; align-items: flex-start; margin: 26px 0 0; padding: 18px 22px; border-radius: 16px; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--warn) 60%, transparent); }
+.warn .wi { flex: none; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 14%, transparent); display: grid; place-items: center; }
+.warn .wi svg { width: 26px; height: 26px; }
+.warn b { display: block; font: 600 17px/1.35 var(--font-d); }
+.warn p { color: var(--mute); margin-top: 4px; font-size: 15px; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; padding: 56px 0 30px; }
+.hero h1 { font: 700 44px/1.12 var(--font-d); letter-spacing: -.02em; }
+.lead { color: var(--mute); font-size: 18.5px; margin-top: 16px; max-width: 34em; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.btn { display: inline-flex; align-items: center; gap: 9px; padding: 13px 22px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); color: var(--text); font-weight: 600; font-size: 16px; }
+.btn:hover { text-decoration: none; border-color: var(--faint); }
+.btn svg { width: 20px; height: 20px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn.big { font-size: 18px; padding: 16px 28px; }
+.meta { color: var(--faint); font-size: 14px; margin-top: 14px; }
+.hs { position: relative; }
+.hs > img { border-radius: 14px; border: 1px solid var(--line2); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.tray { position: absolute; right: 18px; bottom: -18px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 10px; background: #1f1f1f; color: #fff; font: 600 14px/1 var(--font); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.tray img { width: 24px; height: 24px; }
+.tray .clk { color: #cfcfcf; font-weight: 400; border-left: 1px solid #3a3a3a; padding-left: 10px; }
+
+/* features */
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 36px 0 10px; }
+.feat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.feat svg { width: 26px; height: 26px; color: var(--accent); }
+.feat b { display: block; font: 600 17px/1.3 var(--font-d); margin-top: 10px; }
+.feat p { color: var(--mute); font-size: 15px; margin-top: 6px; }
+
+/* blocks */
+.block { padding: 56px 0 6px; }
+.block h2 { font: 700 30px/1.2 var(--font-d); letter-spacing: -.01em; }
+.sub { color: var(--mute); margin-top: 6px; }
+.three { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+.three li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.three .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-2); font: 700 16px/1 var(--font-d); }
+.three b { display: block; font: 600 18px/1.3 var(--font-d); margin-top: 12px; }
+.three p { color: var(--mute); font-size: 15px; margin-top: 6px; }
+.three p b { display: inline; font: inherit; font-weight: 600; color: var(--text); margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; margin-top: 16px; }
+.card h3 { font: 600 20px/1.3 var(--font-d); }
+.gsteps { list-style: none; margin-top: 10px; }
+.gs { display: grid; grid-template-columns: 40px 1fr 118px; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.gs:first-child { border-top: 0; }
+.num { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-2); display: grid; place-items: center; font: 700 15px/1 var(--font-d); }
+.gs > div > b { display: block; font: 600 16.5px/1.3 var(--font-d); }
+.gs > div > span { display: block; color: var(--mute); margin-top: 4px; font-size: 15px; }
+.gs > div > span b { color: var(--text); font-weight: 600; }
+.ill { width: 118px; height: 150px; }
+.where { list-style: none; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--mute); font-size: 15px; }
+.where li { margin: 6px 0; }
+.where b { color: var(--text); font-weight: 600; }
+
+/* screenshots */
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+.shots figure img { border-radius: 12px; border: 1px solid var(--line2); }
+.shots figure.wide { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; }
+.shots figure.wide img { border: 0; border-radius: 14px; max-width: 488px; }
+figcaption { color: var(--mute); font-size: 14px; margin-top: 8px; text-align: center; }
+
+/* stations */
+.stations { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 22px; }
+.st { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 14px 18px; text-align: center; }
+.st svg { width: 100%; max-width: 120px; height: auto; margin: 0 auto; display: block; }
+.st > b { display: block; font: 600 17px/1.3 var(--font-d); margin-top: 8px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--mute); background: var(--surface2); border-radius: 999px; padding: 3px 9px; }
+.tag svg { width: 13px; height: 13px; }
+.tag.ok { color: var(--accent-2); }
+.tag.tested { color: var(--text); border: 1px solid var(--line2); }
+.note { color: var(--faint); font-size: 14px; margin-top: 12px; max-width: 60em; }
+
+/* faq */
+.faq { margin-top: 18px; display: grid; gap: 10px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; }
+summary { cursor: pointer; padding: 14px 0; font: 600 16.5px/1.35 var(--font-d); list-style: none; display: flex; justify-content: space-between; gap: 14px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--mute); font-weight: 400; font-size: 22px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details p { color: var(--mute); padding: 0 0 16px; font-size: 15.5px; }
+details p b { color: var(--text); }
+
+.final { text-align: center; padding: 64px 0 40px; }
+footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 26px 24px 40px; text-align: center; color: var(--faint); font-size: 14px; }
+footer p { margin: 4px 0; }
+footer b { color: var(--mute); font-weight: 600; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; gap: 30px; padding-top: 36px; }
+  .hero h1 { font-size: 34px; }
+  .feats, .three { grid-template-columns: 1fr 1fr; }
+  .stations { grid-template-columns: repeat(3, 1fr); }
+  .top nav { display: none; }
+  .langs { margin-left: auto; }
+}
+@media (max-width: 620px) {
+  main { padding: 0 16px; }
+  .top { padding: 10px 16px; gap: 10px; }
+  .top .chip { display: none; }
+  .feats, .three, .shots { grid-template-columns: 1fr; }
+  .stations { grid-template-columns: 1fr 1fr; }
+  .gs { grid-template-columns: 34px 1fr; }
+  .ill { display: none; }
+  .hero h1 { font-size: 29px; }
+  .card { padding: 20px 18px; }
+  .tray { right: 10px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg><span>Marstek Tray</span><span class="chip">unofficial</span></a>
+  <nav><a href="#how">How it works</a><a href="#stations">Stations</a><a href="#faq">FAQ</a></nav>
+  <div class="langs"><a href="./" hreflang="en" lang="en" class="on" aria-current="true">EN</a><a href="uk/" hreflang="uk" lang="uk">UA</a><a href="pl/" hreflang="pl" lang="pl">PL</a><a href="de/" hreflang="de" lang="de">DE</a></div>
+  <a class="gh" href="https://github.com/kotovskivan/MarstekTray-Unofficial" aria-label="GitHub"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+</header>
+
+<main>
+<section class="warn" role="note">
+  <div class="wi"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5l8 14H2z" stroke="var(--warn)" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4M10 14.3v.2" stroke="var(--warn)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+  <div><b>Read this first: the station is asked once every 2 minutes</b><p>Tested on the author&#x27;s own Venus A: with no pause between requests (0 s) the station hung; once every 2 minutes works without problems. You can make it more often in the app only after a warning — below 2 minutes you alone are responsible for your device and for how it works. This is personal experience of using it, not a guarantee. Unofficial app — use at your own risk.</p></div>
+</section>
+
+<section class="hero">
+  <div class="ht">
+    <h1>Your Marstek battery&#x27;s charge — right next to the Windows clock</h1>
+    <p class="lead">A tiny free app. Run it, and it finds your station in your home network by itself — no IP to type. Read-only, no cloud, no account.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+      <a class="btn" href="https://github.com/kotovskivan/MarstekTray-Unofficial">Source code</a>
+    </div>
+    <p class="meta">v1.0.0 · 199 KB · Windows 10 / 11 · Unofficial · open source (MIT) · no installer</p>
+  </div>
+  <div class="hs">
+    <img src="img/en-main.png" width="840" height="620" alt="Found it: the charge is next to the clock now" fetchpriority="high">
+    <div class="tray"><img src="img/tray-87.png" width="32" height="32" alt=""><span>87%</span><span class="clk">12:34</span></div>
+  </div>
+</section>
+
+<section class="feats"><div class="feat"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Finds the station by itself</b><p>Asks your home network — no IP address to type. If it can't, its window shows step-by-step help and keeps searching.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="17" rx="2.5" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="11" width="5" height="7.5" rx="1" fill="currentColor"/><path d="M10 2.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Charge at a glance</b><p>The percentage right in the tray icon: green, yellow below 50 %, red when low. Grid, backup socket and solar power in the menu.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 20.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Notifications</b><p>“Running on battery” when the charge starts going down, and “Low charge” below 20 % (10 / 20 / 30 / 50 % to choose).</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><b>Read-only</b><p>It only asks the station for its status (Get methods of the Local API). It never changes any setting of your station.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 11L12 4l8.5 7v8.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><b>Private</b><p>Talks only to your station inside your home network. No internet, no cloud, no account, no telemetry.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Starts with Windows</b><p>No admin rights. One small exe, no installer. Turn autostart off or exit from the icon menu.</p></div></section>
+
+<section id="how" class="block">
+  <h2>3 steps</h2><p class="sub">Two minutes, once.</p>
+  <ol class="three"><li><span class="n">1</span><b>Turn on Local API</b><p>In the Marstek app: your station → gear at the top right → scroll down → <b>Local API</b> on (port 30000).</p></li><li><span class="n">2</span><b>Download</b><p><b>MarstekTray.exe</b> — put it in a folder where it can stay, for example Documents.</p></li><li><span class="n">3</span><b>Run it</b><p>It finds the station and shows the charge next to the clock. Windows SmartScreen? <b>More info → Run anyway</b> (the app is not code-signed).</p></li></ol>
+  <div class="card guide">
+    <h3>Turning on Local API — step by step</h3><p class="sub">Drawn from the real Marstek app. The same steps are in the program&#x27;s window.</p>
+    <ol class="gsteps"><li class="gs"><div class="num">1</div><div><b>Open your station</b><span>Open the <b>Marstek</b> app and tap your station (for example, <b>Venus A</b>).</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="1"></svg></li><li class="gs"><div class="num">2</div><div><b>Tap the gear at the top right</b><span>The station's <b>Settings</b> open.</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="2"></svg></li><li class="gs"><div class="num">3</div><div><b>Scroll down and turn on Local API</b><span>Find the <b>Local API</b> switch and turn it on. Under it the app says the device will support the <b>Open API</b> protocol — that is the one.</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="3"></svg></li><li class="gs"><div class="num">4</div><div><b>Leave the port at 30000</b><span>A port line with <code>30000</code> appears below the switch. It is the default — do not change it.</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="4"></svg></li><li class="gs"><div class="num">5</div><div><b>Check the network</b><span>The station works only with <b>2.4 GHz</b> Wi-Fi. This computer must be on the <b>same router</b> — by cable or any of its Wi-Fi networks, but not a guest network.</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="5"></svg></li><li class="gs"><div class="num">6</div><div><b>Done — come back here</b><span>The program finds the station by itself and shows its data in this window.</span></div><svg class="ill" viewBox="0 0 118 150" data-ill="6"></svg></li></ol>
+    <ul class="where"><li>In the Marstek app: your station → gear at the top right → settings. The first item is <b>Wi-Fi</b>, and right under it: <code>IP: 192.168.…</code></li><li>Or in your router: open its page (the address is usually on a sticker on the router, like <code>192.168.0.1</code>), find the list of connected devices and look for one with <b>Venus</b> or <b>Marstek</b> in its name.</li></ul>
+  </div>
+</section>
+
+<section class="block">
+  <h2>How it looks</h2>
+  <div class="shots">
+    <figure><img src="img/en-found.png" width="840" height="620" loading="lazy" alt="Found it: the charge is next to the clock now"><figcaption>Found it: the charge is next to the clock now</figcaption></figure>
+    <figure><img src="img/en-help.png" width="840" height="620" loading="lazy" alt="Not found yet: help with pictures, still searching"><figcaption>Not found yet: help with pictures, still searching</figcaption></figure>
+    <figure class="wide"><img src="img/icons.png" width="488" height="240" loading="lazy" alt="The tray icon: charge in %"><figcaption>The tray icon: charge in %</figcaption></figure>
+  </div>
+</section>
+
+<section id="stations" class="block">
+  <h2>Which stations</h2><p class="sub">Marstek stations with the Local API, as listed in Marstek&#x27;s Local API document (Rev 3.1.2).</p>
+  <div class="stations"><div class="st"><svg viewBox="0 0 120 124" aria-hidden="true"><rect x="30" y="34" width="60" height="78" rx="9" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><path d="M42 34v-8h36v8" stroke="var(--faint)" stroke-width="2" fill="none"/><rect x="44" y="62" width="32" height="22" rx="5" fill="none" stroke="var(--faint)" stroke-width="2"/><path d="M55 70v5M65 70v5" stroke="var(--faint)" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="100" r="4" fill="var(--accent)"/></svg><b>Venus C</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><svg viewBox="0 0 120 124" aria-hidden="true"><rect x="34" y="18" width="52" height="96" rx="9" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="44" y="30" width="32" height="5" rx="2.5" fill="var(--faint)"/><circle cx="60" cy="98" r="4" fill="var(--accent)"/></svg><b>Venus E</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><svg viewBox="0 0 120 124" aria-hidden="true"><rect x="28" y="16" width="64" height="34" rx="7" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="28" y="54" width="64" height="28" rx="6" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="28" y="86" width="64" height="28" rx="6" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="38" y="26" width="26" height="4" rx="2" fill="var(--faint)"/><circle cx="80" cy="33" r="4" fill="var(--accent)"/></svg><b>Venus A</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solar (PV) data</span><span class="tag tested">✓ Tested</span></div></div><div class="st"><svg viewBox="0 0 120 124" aria-hidden="true"><rect x="20" y="30" width="80" height="80" rx="9" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="32" y="44" width="40" height="5" rx="2.5" fill="var(--faint)"/><circle cx="84" cy="46" r="4" fill="var(--accent)"/><path d="M34 92h10M50 92h10M66 92h10M82 92h6" stroke="var(--faint)" stroke-width="3" stroke-linecap="round"/></svg><b>Venus D</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solar (PV) data</span></div></div><div class="st"><svg viewBox="0 0 120 124" aria-hidden="true"><rect x="38" y="46" width="44" height="66" rx="8" fill="var(--surface2)" stroke="var(--faint)" stroke-width="2"/><rect x="46" y="56" width="22" height="4" rx="2" fill="var(--faint)"/><circle cx="60" cy="98" r="3.5" fill="var(--accent)"/></svg><b>Venus E mini</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div></div>
+  <p class="note">Drawings are schematic, not the real look. Other Marstek devices are not listed in that document. The computer and the station must be on the same home network.</p>
+  <p class="note">Marstek&#x27;s document says that turning on the Local API “may cause certain built-in features of the device to be disabled in order to prevent command conflicts”. Check what it means for your model.</p>
+</section>
+
+<section id="faq" class="block">
+  <h2>Questions</h2>
+  <div class="faq"><details><summary>Windows says “Windows protected your PC”</summary><p>The app is new and not code-signed, so SmartScreen does not know it yet. Click <b>More info → Run anyway</b>. The source code is open on GitHub, and every release lists its SHA-256 and VirusTotal result.</p></details><details><summary>“Station not found”</summary><p>Most often Local API is off in the Marstek app. Also check that the station is on <b>2.4 GHz</b> Wi-Fi of the same router as the computer (not a guest network). The window keeps searching and shows the station's data as soon as it is found.</p></details><details><summary>Can I type the IP address?</summary><p>Yes, as a last resort: <b>Enter the IP address manually</b> at the bottom of the window. The IP is in the Marstek app: station → gear → the first item, Wi-Fi, shows <code>IP: 192.168.…</code>.</p></details><details><summary>Does it change anything on my station?</summary><p>No. It only reads: <code>Marstek.GetDevice</code>, <code>ES.GetStatus</code>, <code>Bat.GetStatus</code>. Anything else is blocked in the code before a packet leaves the computer.</p></details><details><summary>How often does it ask the station?</summary><p>Once every 2 minutes. You can choose 5, 10 or 30 minutes. More often only after a warning and “I take full responsibility” — see the note at the top of this page.</p></details><details><summary>How do I remove it?</summary><p>Right-click the icon → uncheck <b>Start with Windows</b> → <b>Exit</b>, then delete <code>MarstekTray.exe</code>. Settings: <code>%APPDATA%\MarstekTray</code>, log: <code>%LOCALAPPDATA%\MarstekTray</code>.</p></details><details><summary>Is this an official Marstek app?</summary><p>No. It is a free hobby project, not made, endorsed or supported by Marstek. Marstek is a trademark of its owner.</p></details></div>
+</section>
+
+<section class="final">
+  <a class="btn primary big" href="https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+  <p class="meta">v1.0.0 · 199 KB · Windows 10 / 11</p>
+</section>
+</main>
+
+<footer>
+  <p><b>Unofficial. Not affiliated with Marstek.</b> </p>
+  <p>Made by Kitivski with Claude · <a href="https://github.com/kotovskivan/MarstekTray-Unofficial/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/kotovskivan/MarstekTray-Unofficial">GitHub</a></p>
+  <p class="langs-f"><a href="https://kotovskivan.github.io/MarstekTray-Unofficial/" hreflang="en">English</a> · <a href="https://kotovskivan.github.io/MarstekTray-Unofficial/uk/" hreflang="uk">Українська</a> · <a href="https://kotovskivan.github.io/MarstekTray-Unofficial/pl/" hreflang="pl">Polski</a> · <a href="https://kotovskivan.github.io/MarstekTray-Unofficial/de/" hreflang="de">Deutsch</a></p>
+</footer>
+<script>
+/* step schemes — the same drawings as in the program window */
+/* step schemes: a phone drawn in lines — a scheme of the step, not a copy of the Marstek app */
+function phone(inner) {
+  return '<rect x="22" y="4" width="74" height="142" rx="13" fill="var(--phone)"/><rect x="26" y="10" width="66" height="130" rx="9" fill="var(--screen)"/>' +
+    '<rect x="50" y="13" width="18" height="3" rx="1.5" fill="var(--phone)"/>' + inner;
+}
+const A = "var(--accent)", R = "var(--screen-row)", M = "var(--faint)", TX = "var(--text)";
+const F = 'font-family="Segoe UI, sans-serif"';
+// a pulsing "tap here" mark
+const tap = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + A + '" opacity=".22"><animate attributeName="r" values="7;12;7" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="' + x + '" cy="' + y + '" r="4" fill="' + A + '"/>';
+const head = (title, gear) => '<path d="M33 25l-3 3 3 3" stroke="' + M + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+  '<text x="38" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>' + title + '</text>' +
+  (gear ? '<circle cx="82" cy="27.5" r="6.5" fill="' + R + '"/><g transform="translate(82 27.5)"><circle r="2.3" fill="none" stroke="' + TX + '" stroke-width="1.3"/>' +
+    [0, 60, 120, 180, 240, 300].map(a => '<rect x="-.8" y="-4.6" width="1.6" height="1.9" rx=".4" fill="' + TX + '" transform="rotate(' + a + ')"/>').join("") + '</g>' : '');
+const row = (y, w) => '<rect x="31" y="' + y + '" width="56" height="13" rx="4" fill="' + R + '"/><rect x="36" y="' + (y + 4.8) + '" width="' + (w || 26) + '" height="3.4" rx="1.7" fill="' + M + '"/>';
+const ILL = {
+  // 1: the station card in the app
+  1: phone('<text x="31" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>Marstek</text>' +
+    '<rect x="31" y="40" width="56" height="34" rx="7" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<rect x="36" y="47" width="16" height="13" rx="2" fill="var(--phone)"/><rect x="38" y="50" width="12" height="1.6" fill="' + M + '"/>' +
+    '<text x="56" y="53" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Venus A</text><rect x="56" y="57" width="20" height="2.6" rx="1.3" fill="' + M + '"/>' +
+    '<rect x="36" y="66" width="46" height="2.6" rx="1.3" fill="' + A + '"/>' + row(82, 30) + row(100, 22) + tap(70, 60)),
+  // 2: the station screen: gear at the top right
+  2: phone(head('Venus A', true) + '<rect x="31" y="40" width="56" height="22" rx="6" fill="' + R + '"/>' +
+    '<text x="35" y="54" font-size="8" font-weight="700" fill="' + TX + '" ' + F + '>100%</text><rect x="35" y="57" width="48" height="2" rx="1" fill="' + A + '"/>' +
+    '<path d="M42 104l17-14 17 14v18H42z" fill="none" stroke="' + M + '" stroke-width="1.4" stroke-linejoin="round"/><rect x="62" y="108" width="7" height="12" rx="1" fill="' + M + '"/>' +
+    '<path d="M44 96l15-12 15 12" stroke="' + M + '" stroke-width="1" fill="none" opacity=".6"/>' + tap(82, 27.5)),
+  // 3: settings, scrolled down: Local API switch
+  3: phone(head('', false) + row(38, 30) + row(56, 24) +
+    '<rect x="29" y="75" width="60" height="30" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<text x="34" y="87" font-size="7.4" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text>' +
+    '<rect x="70" y="80.5" width="14" height="8" rx="4" fill="' + A + '"/><circle cx="80" cy="84.5" r="3" fill="#fff"/>' +
+    '<rect x="34" y="93" width="44" height="2.4" rx="1.2" fill="' + M + '"/><text x="34" y="101" font-size="4.6" fill="' + A + '" ' + F + '>Open API</text>' +
+    row(111, 26) + tap(77, 84.5)),
+  // 4: the port line, 30000
+  4: phone(head('', false) + '<rect x="31" y="38" width="56" height="18" rx="5" fill="' + R + '"/>' +
+    '<text x="35" y="49.5" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text><rect x="70" y="43" width="13" height="7.4" rx="3.7" fill="' + A + '"/><circle cx="79.4" cy="46.7" r="2.8" fill="#fff"/>' +
+    '<rect x="29" y="62" width="60" height="24" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<rect x="34" y="70" width="16" height="3.4" rx="1.7" fill="' + M + '"/><text x="56" y="77" font-size="8" font-weight="700" fill="' + TX + '" font-family="Consolas, monospace">30000</text>' +
+    '<rect x="34" y="78.5" width="12" height="2.4" rx="1.2" fill="' + M + '" opacity=".6"/>' + row(94, 30) + row(112, 20)),
+  // 5: one router: station on 2.4 GHz Wi-Fi, PC by cable or Wi-Fi
+  5: '<g transform="translate(0 4)"><rect x="40" y="26" width="38" height="18" rx="4" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/>' +
+    '<path d="M46 26l-3-9M72 26l3-9" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="47" cy="35" r="1.8" fill="' + A + '"/><circle cx="53" cy="35" r="1.8" fill="' + A + '"/>' +
+    '<text x="59" y="14" font-size="7.5" font-weight="700" fill="' + A + '" text-anchor="middle" ' + F + '>2.4 GHz</text>' +
+    '<path d="M47 46L27 86" stroke="' + A + '" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M71 46l20 40" stroke="' + A + '" stroke-width="1.6"/>' +
+    '<rect x="13" y="88" width="28" height="42" rx="5" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><rect x="19" y="100" width="16" height="24" rx="2" fill="' + A + '"/>' +
+    '<rect x="72" y="92" width="40" height="28" rx="3" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><path d="M85 124h14M92 120v4" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/></g>',
+  // 6: done
+  6: '<g transform="translate(59 75)"><circle r="40" fill="' + A + '" opacity=".14"/><circle r="27" fill="' + A + '"/><path d="M-11 1l7 7 15-15" stroke="var(--accent-ink)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
+};
+
+document.querySelectorAll("svg[data-ill]").forEach(s => { s.innerHTML = ILL[s.dataset.ill]; });
+</script>
+</body>
+</html>

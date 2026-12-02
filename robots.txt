@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kotovskivan.github.io/MarstekTray-Unofficial/sitemap.xml
