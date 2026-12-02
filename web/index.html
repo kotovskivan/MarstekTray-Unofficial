@@ -25,9 +25,6 @@
     color-scheme: light;
   }
 }
-:lang(zh) { --font: "Microsoft YaHei UI", "Segoe UI", sans-serif; --font-d: "Microsoft YaHei UI", "Segoe UI", sans-serif; }
-:lang(ja) { --font: "Yu Gothic UI", "Meiryo UI", "Segoe UI", sans-serif; --font-d: "Yu Gothic UI", "Segoe UI", sans-serif; }
-:lang(ko) { --font: "Malgun Gothic", "Segoe UI", sans-serif; --font-d: "Malgun Gothic", "Segoe UI", sans-serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--text); font: 14.5px/1.5 var(--font); display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; }
@@ -131,6 +128,30 @@ h2 { font: 600 17px/1.3 var(--font-d); }
 .fact span { color: var(--mute); }
 .ver { color: var(--faint); margin-top: 14px; font-size: 13px; }
 
+/* program window (dashboard) */
+.dash { margin-top: 0; padding: 20px 22px; }
+.dh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dn { display: flex; align-items: center; gap: 10px; }
+.dn b { font: 600 19px/1.2 var(--font-d); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mute); background: var(--surface2); border-radius: 999px; padding: 3px 10px 3px 8px; }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.pill.off i { background: var(--faint); }
+.dm { display: flex; align-items: flex-end; gap: 22px; margin-top: 8px; flex-wrap: wrap; }
+.dsoc { font: 700 64px/1 var(--font-d); letter-spacing: -.03em; }
+.dside { padding-bottom: 8px; }
+.dstat { font: 600 16px/1.3 var(--font-d); }
+.bar { height: 8px; border-radius: 99px; background: var(--surface2); margin-top: 16px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .6s ease; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+.tiles.two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.tile { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 15px; min-height: 92px; }
+.tile svg { width: 20px; height: 20px; color: var(--mute); display: block; margin-bottom: 8px; }
+.tile small { display: block; color: var(--mute); font-size: 13px; }
+.tile b { display: block; font: 600 22px/1.25 var(--font-d); margin-top: 2px; }
+.tile .meta { font-size: 12.5px; }
+.tile.upd .btn { position: absolute; right: 14px; top: 14px; }
+.btn.sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+
 /* risk window */
 .card.risk { border-color: rgba(242,182,50,.45); }
 .card.risk .cap { align-items: flex-start; }
@@ -229,6 +250,30 @@ h2 { font: 600 17px/1.3 var(--font-d); }
     </div>
   </section>
 
+  <!-- the program window: station data -->
+  <section class="view" id="v-main">
+    <div class="card dash">
+      <div class="dh"><div class="dn"><b id="dName"></b><span class="pill" id="dOnline"><i></i><span></span></span></div><span class="meta" id="dIp"></span></div>
+      <div class="dm">
+        <div class="dsoc" id="dSoc">—</div>
+        <div class="dside"><div class="dstat" id="dStatus"></div><div class="meta" id="dCap"></div></div>
+      </div>
+      <div class="bar"><i id="dBar"></i></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l-5 20M12 2l5 20M8.5 8h7M7.3 13h9.4M6 18h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="grid"></small><b id="dGrid">—</b></div>
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9v2.5M14.5 9v2.5M8.5 14h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="backup"></small><b id="dBackup">—</b></div>
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="solar"></small><b id="dSolar">—</b></div>
+      <div class="tile" id="tBat"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="17" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="w_d_bat"></small><b id="dBat">—</b></div>
+    </div>
+    <div class="tiles two">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="17" r="2" stroke="currentColor" stroke-width="1.5"/></svg><small data-t="w_d_mode"></small><b id="dMode">—</b></div>
+      <div class="tile upd"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="w_d_updated"></small><b id="dUpd">—</b><span class="meta" id="dEvery"></span>
+        <button class="btn sm" id="dRefresh" data-t="w_d_refresh"></button></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="link" id="dOther"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5L6.5 5 3 8.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span data-t="w_d_other"></span></button></div>
+  </section>
+
   <!-- station already set: change -->
   <section class="view" id="v-station">
     <h1 data-t="w_current"></h1>
@@ -267,6 +312,7 @@ h2 { font: 600 17px/1.3 var(--font-d); }
 
 <script>
 "use strict";
+let foundDone = false;
 let S = null, view = null, forced = null, srvView = null, foundShown = false, closeTimer = null, manualOpen = false, busyIp = false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -312,16 +358,19 @@ function render() {
   if (forced === "about") { show("about"); return; }
   if (forced === "interval") { riskRender(); show("interval"); return; }
   const st = S.station;
-  if (st && (foundShown || S.view === "search" || view === "search" || view === "help" || view === "choose")) {
+  // just found from the search: "Station found" for a moment, then the program window
+  if (st && !foundDone && (foundShown || view === "search" || view === "help" || view === "choose")) {
     if (!foundShown) {
       foundShown = true;
-      closeTimer = setTimeout(() => closeWin(), 4500);
+      closeTimer = setTimeout(() => { foundDone = true; view = null; render(); }, 2600);
     }
     $("fSoc").textContent = st.soc != null ? st.pct : "";
     $("fMeta").textContent = stationText(st);
     show("found");
     return;
   }
+  if (st && forced === "change") { $("sSoc").textContent = st.soc != null ? st.pct : "—"; $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : ""); show("station"); return; }
+  if (st && S.view !== "find") { dash(st); show("main"); return; }
   if (st && S.view === "find") {
     $("sSoc").textContent = st.soc != null ? st.pct : "—";
     $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : "");
@@ -358,12 +407,33 @@ function closeWin() {
   setTimeout(() => window.close(), 150);
 }
 
-$("doneBtn").onclick = () => { clearTimeout(closeTimer); closeWin(); };
+$("doneBtn").onclick = () => { clearTimeout(closeTimer); foundDone = true; view = null; render(); };
+const W = v => v == null ? "—" : Math.round(v) + " W";
+function dash(st) {
+  $("dName").textContent = st.model;
+  $("dIp").textContent = st.ip;
+  const on = !!st.online, pill = $("dOnline");
+  pill.classList.toggle("off", !on); pill.querySelector("span").textContent = on ? T("w_d_online") : T("offline");
+  $("dSoc").textContent = st.soc != null ? st.pct : "—";
+  $("dStatus").textContent = st.status || (st.soc != null ? T("w_d_idle") : "");
+  const num = v => S.lang === "en" ? v.toFixed(2) : v.toFixed(2).replace(".", ",");
+  $("dCap").textContent = st.cap != null ? T("w_d_cap").replace("{0}", num(st.cap)) + (st.left != null ? " · " + T("w_d_left").replace("{0}", num(st.left)) : "") : "";
+  const bar = $("dBar"); bar.style.width = (st.soc || 0) + "%";
+  bar.style.background = st.soc == null ? "var(--faint)" : st.soc <= 20 ? "var(--err)" : st.soc < 50 ? "var(--warn)" : "var(--accent)";
+  $("dGrid").textContent = W(st.grid); $("dBackup").textContent = W(st.backup); $("dSolar").textContent = W(st.solar);
+  $("tBat").style.display = st.battery == null ? "none" : ""; $("dBat").textContent = W(st.battery);
+  $("dMode").textContent = st.mode || "—";
+  $("dUpd").textContent = st.updated || "—";
+  $("dEvery").textContent = T("w_d_every").replace("{0}", S.pollText || "");
+  $("dRefresh").disabled = !st.canRefresh;
+}
+$("dRefresh").onclick = async () => { $("dRefresh").disabled = true; S = await api("/api/refresh", {}); render(); };
+$("dOther").onclick = () => { forced = "change"; view = null; render(); };
 $("aboutBtn").onclick = () => { forced = forced === "about" ? null : "about"; view = null; render(); };
 $("backBtn").onclick = () => { forced = null; view = null; render(); };
 $("logBtn").onclick = () => api("/api/log", {});
 $("lang").onchange = async e => { S = await api("/api/lang", { code: e.target.value }); view = null; render(); };
-$("researchBtn").onclick = async () => { foundShown = false; S = await api("/api/research", {}); view = null; render(); };
+$("researchBtn").onclick = async () => { foundShown = false; foundDone = false; forced = null; S = await api("/api/research", {}); view = null; render(); };
 $("manualBtn").onclick = () => {
   manualOpen = !manualOpen;
   $("manual").classList.toggle("on", manualOpen); $("manualBtn").classList.toggle("open", manualOpen);

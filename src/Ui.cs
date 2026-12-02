@@ -204,6 +204,15 @@ namespace MarstekTray
                         s.Json(st);
                         return;
                     }
+                case "/api/refresh":
+                    {
+                        bool ok = false;
+                        App.UiCall(delegate { ok = App.RefreshNow(); });
+                        Dictionary<string, object> st = App.UiState();
+                        st["ok"] = ok;
+                        s.Json(st);
+                        return;
+                    }
                 case "/api/ble":
                     Dictionary<string, object> no = new Dictionary<string, object>();
                     no["ok"] = false;

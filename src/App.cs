@@ -132,6 +132,8 @@ namespace MarstekTray
         DateTime lastSearch = DateTime.MinValue;
         string lastTip = "";
         DateTime pollAt = DateTime.MinValue;
+        string mode;
+        int pollNo;
         // trend / notifications
         int? lastSoc, peak;
         int dir, fallingPolls;
@@ -162,7 +164,7 @@ namespace MarstekTray
 
             showEv = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEvent);
             quitEv = new EventWaitHandle(false, EventResetMode.AutoReset, Program.QuitEvent);
-            ThreadPool.RegisterWaitForSingleObject(showEv, delegate { Post(delegate { if (!cfg.HasStation) Search(true); else Balloon(Lang.T("already_title"), Lang.T("already") + "\n" + StatusLine(), ToolTipIcon.Info); }); }, null, -1, false);
+            ThreadPool.RegisterWaitForSingleObject(showEv, delegate { Post(delegate { if (!cfg.HasStation) Search(true); else OpenMain(); }); }, null, -1, false);
             ThreadPool.RegisterWaitForSingleObject(quitEv, delegate { Post(Exit); }, null, -1, false);
 
             timer = new System.Windows.Forms.Timer();
@@ -176,7 +178,8 @@ namespace MarstekTray
             fast.Start();
 
             Ui.Start(this);
-            if (cfg.HasStation) Poll();
+            Shortcut.Ensure();
+            if (cfg.HasStation) { Poll(); if (!silent) OpenMain(); }
             else Search(!silent);
         }
 
@@ -200,10 +203,13 @@ namespace MarstekTray
             pollAt = DateTime.Now;
             string ip = cfg.Ip;
             int port = cfg.Port;
+            bool wantMode = mode == null || Ui.IsOpen || pollNo % 5 == 0;
+            pollNo++;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 Reading r = Station.Read(ip, port);
-                Post(delegate { polling = false; OnReading(r); });
+                if (r.Ok && wantMode) { Thread.Sleep(300); r.Mode = Station.Mode(ip, port); }
+                Post(delegate { polling = false; if (r.Mode != null) mode = r.Mode; OnReading(r); });
             });
         }
 
@@ -290,6 +296,7 @@ namespace MarstekTray
             batSent = lowSent = false;
             choices = new List<Device>();
             if (announce) Balloon(Lang.T("found_title"), Lang.F("found_text", d.Model(), d.Address()), ToolTipIcon.Info);
+            if (Ui.IsOpen) Ui.View = "main";
             Poll();
             UpdateIcon();
         }
@@ -333,6 +340,16 @@ namespace MarstekTray
                 s["soc"] = last != null ? (object)last.Soc : null;
                 s["pct"] = last != null ? Lang.Pct(last.Soc) : "";
                 s["status"] = last != null ? Trend() : "";
+                s["online"] = !Offline;
+                s["updated"] = last != null ? last.At.ToString("HH:mm", CultureInfo.InvariantCulture) : "";
+                s["grid"] = last != null ? (object)last.Grid : null;
+                s["backup"] = last != null ? (object)last.Backup : null;
+                s["solar"] = last != null ? (object)last.Solar : null;
+                s["battery"] = last != null ? (object)last.Battery : null;
+                s["cap"] = last != null && last.CapWh.HasValue ? (object)Math.Round(last.CapWh.Value / 1000.0, 2) : null;
+                s["left"] = last != null && last.CapWh.HasValue ? (object)Math.Round(last.CapWh.Value * last.Soc / 100000.0, 2) : null;
+                s["mode"] = mode;
+                s["canRefresh"] = !polling && (DateTime.Now - pollAt).TotalSeconds >= 30;
                 d["station"] = s;
             }
             else d["station"] = null;
@@ -520,13 +537,22 @@ namespace MarstekTray
         void LeftClick()
         {
             if (!cfg.HasStation) { Search(true); return; }
-            List<string> lines = new List<string>();
-            lines.Add(Device.Pretty(cfg.Name) + " · " + (cfg.Port == Station.DefaultPort ? cfg.Ip : cfg.Ip + ":" + cfg.Port));
-            string p = PowerLine();
-            if (p.Length > 0) lines.Add(p);
-            string u = UpdatedLine();
-            if (u.Length > 0) lines.Add(u);
-            Balloon("Marstek " + StatusLine(), string.Join("\n", lines.ToArray()), ToolTipIcon.None);
+            OpenMain();
+        }
+
+        // the program window with the station data; the mode is asked once when it opens (if the last poll is old)
+        public void OpenMain()
+        {
+            Ui.Open("main");
+            if (cfg.HasStation && mode == null && !polling && (DateTime.Now - pollAt).TotalSeconds >= 30) Poll();
+        }
+
+        // "Refresh" in the window: not more often than every 30 s
+        public bool RefreshNow()
+        {
+            if (!cfg.HasStation || polling || (DateTime.Now - pollAt).TotalSeconds < 30) return false;
+            Poll();
+            return true;
         }
 
         // ---------- menu ----------
@@ -541,6 +567,8 @@ namespace MarstekTray
             string u = UpdatedLine();
             if (u.Length > 0) Info(u);
             menu.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem open = Item(menu.Items, Lang.T("w_open"), delegate { if (cfg.HasStation) OpenMain(); else Search(true); });
+            open.Font = new Font(open.Font, FontStyle.Bold);
 
             if (cfg.HasStation)
             {
@@ -631,6 +659,7 @@ namespace MarstekTray
 
         public void SetLang(string code)
         {
+            if (code != "auto" && Array.IndexOf(Lang.Codes, code) < 0) code = "auto";   // only the 4 languages
             cfg.Lang = code;
             cfg.Save();
             Lang.Set(code);

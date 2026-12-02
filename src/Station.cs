@@ -53,14 +53,15 @@ namespace MarstekTray
     {
         public bool Ok;
         public int Soc;
-        public double? Grid, Backup, Solar;
+        public double? Grid, Backup, Solar, Battery, CapWh;
+        public string Mode;
         public DateTime At = DateTime.Now;
     }
 
     static class Station
     {
         public const int DefaultPort = 30000;
-        static readonly string[] ReadOnlyMethods = { "Marstek.GetDevice", "ES.GetStatus", "Bat.GetStatus" };
+        static readonly string[] ReadOnlyMethods = { "Marstek.GetDevice", "ES.GetStatus", "Bat.GetStatus", "ES.GetMode" };
         const int SIO_UDP_CONNRESET = unchecked((int)0x9800000C);
         static int nextId;
 
@@ -150,6 +151,18 @@ namespace MarstekTray
         }
 
         // ES.GetStatus (3 tries), then Bat.GetStatus (2 tries). Stations drop packets now and then.
+        // work mode (Auto / UPS / Manual / Passive), as the Local API reports it — asked rarely (window open, every 5th poll); stations drop packets: 3 tries
+        public static string Mode(string ip, int port)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                object v = Get(Ask(ip, port, "ES.GetMode", 2000), "mode");
+                if (v != null) return Convert.ToString(v);
+                Thread.Sleep(400);
+            }
+            return null;
+        }
+
         public static Reading Read(string ip, int port)
         {
             for (int i = 0; i < 3; i++)
@@ -164,6 +177,8 @@ namespace MarstekTray
                     r.Grid = Num(es, "ongrid_power");
                     r.Backup = Num(es, "offgrid_power");
                     r.Solar = Num(es, "pv_power");
+                    r.Battery = Num(es, "bat_power");
+                    r.CapWh = Num(es, "bat_cap");
                     return r;
                 }
                 Thread.Sleep(400);

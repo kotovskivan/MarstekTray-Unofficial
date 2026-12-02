@@ -1,4 +1,4 @@
-# Poll interval texts (14 languages), merged into teksty-okna.py's T before writing Lang.cs.
+# Poll interval texts (4 languages: en uk pl de), merged into teksty-okna.py's T before writing Lang.cs.
 # Default every 2 minutes; less than 2 minutes only after a warning, at the user's own risk (tested on the author's own Venus A: 0 s hung it).
 X = {}
 X["en"] = dict(w_poll_menu="Update every", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(recommended)", w_poll_more="More often — at your own risk…",
@@ -15,13 +15,6 @@ X["uk"] = dict(w_poll_menu="Оновлювати кожні", w_poll_min="{0} х
     w_risk_accept="Розумію і беру повну відповідальність на себе", w_risk_set="Встановити", w_risk_back="Залишити раз на 2 хвилини",
     w_risk_done="Готово: тепер станцію питає кожні {0}.",
     w_pollfact="Питає станцію раз на 2 хвилини (змінити можна в меню значка; частіше — лише на свій ризик).")
-X["ru"] = dict(w_poll_menu="Обновлять каждые", w_poll_min="{0} мин", w_poll_sec="{0} с", w_poll_rec="(рекомендуется)", w_poll_more="Чаще — на свой риск…",
-    w_risk_title="Спрашивать станцию чаще, чем раз в 2 минуты?",
-    w_risk_text="Слишком частые запросы могут повесить плату станции. Проверено на собственной Venus A автора: без паузы между запросами (0 с) станция зависала, раз в 2 минуты — работает без проблем. Это личный опыт использования, не больше, и не гарантия.",
-    w_risk_resp="Если ставишь меньше 2 минут — за свое устройство и за то, как оно будет работать, отвечаешь сам.",
-    w_risk_accept="Понимаю и беру полную ответственность на себя", w_risk_set="Установить", w_risk_back="Оставить раз в 2 минуты",
-    w_risk_done="Готово: теперь станцию спрашивает каждые {0}.",
-    w_pollfact="Спрашивает станцию раз в 2 минуты (изменить можно в меню значка; чаще — только на свой риск).")
 X["pl"] = dict(w_poll_menu="Odświeżaj co", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(zalecane)", w_poll_more="Częściej — na własne ryzyko…",
     w_risk_title="Pytać stację częściej niż co 2 minuty?",
     w_risk_text="Zbyt częste zapytania mogą zawiesić płytę stacji. Sprawdzone na własnej Venus A autora: bez przerwy między zapytaniami (0 s) stacja się zawieszała, co 2 minuty — działa bez żadnych problemów. To osobiste doświadczenie z używania, nic więcej, a nie gwarancja.",
@@ -36,66 +29,13 @@ X["de"] = dict(w_poll_menu="Aktualisieren alle", w_poll_min="{0} Min.", w_poll_s
     w_risk_accept="Ich verstehe das und übernehme die volle Verantwortung", w_risk_set="Einstellen", w_risk_back="Bei 2 Minuten bleiben",
     w_risk_done="Fertig: Die Station wird jetzt alle {0} abgefragt.",
     w_pollfact="Fragt die Station alle 2 Minuten ab (änderbar im Symbolmenü; häufiger nur auf eigenes Risiko).")
-X["pt"] = dict(w_poll_menu="Atualizar a cada", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(recomendado)", w_poll_more="Com mais frequência — por sua conta e risco…",
-    w_risk_title="Consultar a estação com mais frequência que a cada 2 minutos?",
-    w_risk_text="Consultas frequentes demais podem travar a placa da estação. Testado na própria Venus A do autor: sem pausa entre as consultas (0 s) a estação travou; a cada 2 minutos funciona sem problemas. É experiência pessoal de uso, nada mais — não é garantia.",
-    w_risk_resp="Se você definir menos de 2 minutos, a responsabilidade pelo seu aparelho e pelo funcionamento dele é só sua.",
-    w_risk_accept="Entendo e assumo total responsabilidade", w_risk_set="Definir", w_risk_back="Manter a cada 2 minutos",
-    w_risk_done="Pronto: agora a estação é consultada a cada {0}.",
-    w_pollfact="Consulta a estação a cada 2 minutos (dá para mudar no menu do ícone; com mais frequência só por sua conta e risco).")
-X["ja"] = dict(w_poll_menu="更新間隔", w_poll_min="{0} 分", w_poll_sec="{0} 秒", w_poll_rec="（推奨）", w_poll_more="もっと頻繁に — 自己責任で…",
-    w_risk_title="2 分より短い間隔でステーションに問い合わせますか？",
-    w_risk_text="問い合わせが多すぎると、ステーションの基板が固まることがあります。作者自身の Venus A で確認：間隔なし（0 秒）ではステーションが固まり、2 分ごとなら問題なく動きます。これは個人の使用経験にすぎず、保証ではありません。",
-    w_risk_resp="2 分未満に設定する場合、機器とその動作についての責任はすべてご自身にあります。",
-    w_risk_accept="理解したうえで、すべての責任を負います", w_risk_set="設定", w_risk_back="2 分ごとのままにする",
-    w_risk_done="完了：ステーションへの問い合わせは {0} ごとになりました。",
-    w_pollfact="ステーションへの問い合わせは 2 分ごと（アイコンのメニューで変更可。より短い間隔は自己責任）。")
-X["ko"] = dict(w_poll_menu="업데이트 간격", w_poll_min="{0}분", w_poll_sec="{0}초", w_poll_rec="(권장)", w_poll_more="더 자주 — 본인 책임…",
-    w_risk_title="2분보다 자주 스테이션에 물어볼까요?",
-    w_risk_text="너무 자주 물어보면 스테이션 보드가 멈출 수 있습니다. 작성자 본인의 Venus A에서 확인: 요청 사이에 쉬는 시간이 없으면(0초) 스테이션이 멈췄고, 2분마다는 문제없이 작동합니다. 이는 개인 사용 경험일 뿐이며 보증이 아닙니다.",
-    w_risk_resp="2분 미만으로 설정하면 기기와 그 작동에 대한 책임은 전적으로 본인에게 있습니다.",
-    w_risk_accept="이해했으며 모든 책임을 집니다", w_risk_set="설정", w_risk_back="2분마다로 유지",
-    w_risk_done="완료: 이제 {0}마다 스테이션에 물어봅니다.",
-    w_pollfact="2분마다 스테이션에 물어봅니다(아이콘 메뉴에서 변경 가능, 더 자주는 본인 책임).")
-X["es"] = dict(w_poll_menu="Actualizar cada", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(recomendado)", w_poll_more="Más a menudo: bajo tu responsabilidad…",
-    w_risk_title="¿Consultar la estación más a menudo que cada 2 minutos?",
-    w_risk_text="Consultar la estación con demasiada frecuencia puede colgar su placa. Probado en la propia Venus A del autor: sin pausa entre consultas (0 s) la estación se colgó; cada 2 minutos funciona sin ningún problema. Es experiencia personal de uso, nada más, y no una garantía.",
-    w_risk_resp="Si pones menos de 2 minutos, tú eres el único responsable de tu equipo y de cómo funcione.",
-    w_risk_accept="Lo entiendo y asumo toda la responsabilidad", w_risk_set="Aplicar", w_risk_back="Dejar cada 2 minutos",
-    w_risk_done="Listo: ahora la estación se consulta cada {0}.",
-    w_pollfact="Consulta la estación cada 2 minutos (se puede cambiar en el menú del icono; más a menudo, solo bajo tu responsabilidad).")
-X["fr"] = dict(w_poll_menu="Actualiser toutes les", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(recommandé)", w_poll_more="Plus souvent — à tes risques…",
-    w_risk_title="Interroger la station plus souvent que toutes les 2 minutes ?",
-    w_risk_text="Interroger la station trop souvent peut bloquer sa carte. Testé sur la propre Venus A de l'auteur : sans pause entre les requêtes (0 s), la station s'est bloquée ; toutes les 2 minutes, elle fonctionne sans aucun problème. C'est une expérience personnelle d'utilisation, rien de plus — pas une garantie.",
-    w_risk_resp="Si tu mets moins de 2 minutes, tu es seul responsable de ton appareil et de son fonctionnement.",
-    w_risk_accept="Je comprends et j'assume l'entière responsabilité", w_risk_set="Appliquer", w_risk_back="Garder toutes les 2 minutes",
-    w_risk_done="C'est fait : la station est maintenant interrogée toutes les {0}.",
-    w_pollfact="Interroge la station toutes les 2 minutes (modifiable dans le menu de l'icône ; plus souvent, uniquement à tes risques).")
-X["it"] = dict(w_poll_menu="Aggiorna ogni", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(consigliato)", w_poll_more="Più spesso — a tuo rischio…",
-    w_risk_title="Interrogare la stazione più spesso di ogni 2 minuti?",
-    w_risk_text="Interrogare la stazione troppo spesso può bloccarne la scheda. Provato sulla Venus A dell'autore: senza pausa tra le richieste (0 s) la stazione si è bloccata; ogni 2 minuti funziona senza alcun problema. È esperienza personale d'uso, niente di più, e non una garanzia.",
-    w_risk_resp="Se imposti meno di 2 minuti, sei l'unico responsabile del tuo dispositivo e di come funziona.",
-    w_risk_accept="Ho capito e mi assumo ogni responsabilità", w_risk_set="Imposta", w_risk_back="Lascia ogni 2 minuti",
-    w_risk_done="Fatto: ora la stazione viene interrogata ogni {0}.",
-    w_pollfact="Interroga la stazione ogni 2 minuti (si cambia dal menu dell'icona; più spesso solo a tuo rischio).")
-X["tr"] = dict(w_poll_menu="Güncelleme sıklığı", w_poll_min="{0} dk", w_poll_sec="{0} sn", w_poll_rec="(önerilen)", w_poll_more="Daha sık — riski sana ait…",
-    w_risk_title="İstasyon 2 dakikadan daha sık sorgulansın mı?",
-    w_risk_text="İstasyonu çok sık sorgulamak kartını kilitleyebilir. Yazarın kendi Venus A'sında denendi: istekler arasında bekleme olmadan (0 sn) istasyon kilitlendi; 2 dakikada bir ise sorunsuz çalışıyor. Bu yalnızca kişisel kullanım deneyimidir, garanti değildir.",
-    w_risk_resp="2 dakikadan az ayarlarsan cihazından ve nasıl çalışacağından yalnızca sen sorumlusun.",
-    w_risk_accept="Anladım ve tüm sorumluluğu üstleniyorum", w_risk_set="Ayarla", w_risk_back="2 dakikada bir kalsın",
-    w_risk_done="Tamam: istasyon artık her {0} sorgulanıyor.",
-    w_pollfact="İstasyonu 2 dakikada bir sorgular (simge menüsünden değiştirilebilir; daha sık yalnızca riski sana ait olmak üzere).")
-X["zh"] = dict(w_poll_menu="刷新间隔", w_poll_min="{0} 分钟", w_poll_sec="{0} 秒", w_poll_rec="（推荐）", w_poll_more="更频繁——风险自负…",
-    w_risk_title="要比每 2 分钟更频繁地查询储能站吗？",
-    w_risk_text="查询过于频繁可能会让储能站的主板卡死。作者在自己的 Venus A 上试过：请求之间不留间隔（0 秒）时储能站卡死了，每 2 分钟一次则完全没有问题。这只是个人使用经验，不是保证。",
-    w_risk_resp="如果设置为少于 2 分钟，你的设备及其运行情况完全由你自己负责。",
-    w_risk_accept="我已了解，并承担全部责任", w_risk_set="设置", w_risk_back="保持每 2 分钟",
-    w_risk_done="完成：现在每 {0} 查询一次储能站。",
-    w_pollfact="每 2 分钟查询一次储能站（可在图标菜单中修改；更频繁则风险自负）。")
-X["fi"] = dict(w_poll_menu="Päivitä joka", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(suositus)", w_poll_more="Useammin — omalla vastuulla…",
-    w_risk_title="Kysytäänkö asemalta useammin kuin 2 minuutin välein?",
-    w_risk_text="Liian tiheät kyselyt voivat jumittaa aseman piirilevyn. Testattu tekijän omalla Venus A:lla: ilman taukoa kyselyjen välillä (0 s) asema jumittui, 2 minuutin välein se toimii ongelmitta. Tämä on henkilökohtaista käyttökokemusta, ei muuta — eikä takuu.",
-    w_risk_resp="Jos asetat alle 2 minuuttia, vastaat itse laitteestasi ja sen toiminnasta.",
-    w_risk_accept="Ymmärrän ja otan täyden vastuun", w_risk_set="Aseta", w_risk_back="Pidä 2 minuutin välein",
-    w_risk_done="Valmis: asemalta kysytään nyt {0} välein.",
-    w_pollfact="Kysyy asemalta 2 minuutin välein (muutettavissa kuvakkeen valikosta; useammin vain omalla vastuulla).")
+
+# the program window (dashboard)
+X["en"].update(w_open="Open", w_d_cap="capacity {0} kWh", w_d_left="{0} kWh left", w_d_bat="Battery", w_d_mode="Work mode", w_d_status="Status",
+    w_d_updated="Updated", w_d_every="asked every {0}", w_d_refresh="Refresh", w_d_online="online", w_d_idle="standby", w_d_other="Another station / enter IP")
+X["uk"].update(w_open="Відкрити", w_d_cap="ємність {0} кВт·год", w_d_left="лишилось {0} кВт·год", w_d_bat="Акумулятор", w_d_mode="Режим роботи", w_d_status="Стан",
+    w_d_updated="Оновлено", w_d_every="питає кожні {0}", w_d_refresh="Оновити", w_d_online="на зв'язку", w_d_idle="очікування", w_d_other="Інша станція / ввести IP")
+X["pl"].update(w_open="Otwórz", w_d_cap="pojemność {0} kWh", w_d_left="zostało {0} kWh", w_d_bat="Akumulator", w_d_mode="Tryb pracy", w_d_status="Stan",
+    w_d_updated="Aktualizacja", w_d_every="pyta co {0}", w_d_refresh="Odśwież", w_d_online="online", w_d_idle="czuwanie", w_d_other="Inna stacja / wpisz IP")
+X["de"].update(w_open="Öffnen", w_d_cap="Kapazität {0} kWh", w_d_left="noch {0} kWh", w_d_bat="Akku", w_d_mode="Betriebsmodus", w_d_status="Status",
+    w_d_updated="Aktualisiert", w_d_every="Abfrage alle {0}", w_d_refresh="Aktualisieren", w_d_online="online", w_d_idle="Bereitschaft", w_d_other="Andere Station / IP eingeben")

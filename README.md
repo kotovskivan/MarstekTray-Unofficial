@@ -8,17 +8,19 @@ The charge of your Marstek home battery, right next to the Windows clock.
 
 > **Unofficial.** This is a free hobby app. It is not made, endorsed or supported by Marstek.
 
+![The program window: charge, capacity, grid / backup / solar power, work mode, last update](docs/window-main.png)
+
 ![Tray icon: charge in percent, green / yellow / red](docs/icons.png)
 
 ## What it does
 
 - Shows the charge in **%** as a tray icon: green, yellow below 50 %, red when low.
-- Hover or right-click: charging / discharging, grid, backup socket and solar power, last update.
+- Click the icon (or **Marstek Tray** in the Start menu): the program window with the charge, capacity in kWh, grid / backup socket / solar power, work mode, status and the time of the last update. Close it — the app stays next to the clock.
 - Notifications: **Running on battery** (the charge starts going down) and **Low charge** (below 20 %; you can choose 10 / 20 / 30 / 50 %).
 - **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; it closes by itself when the station is found. Typing the IP is there too, as a last resort.
 - Starts with Windows, no admin rights needed. You can turn this off in the icon menu.
 - **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `Bat.GetStatus`). It never changes any setting of the station.
-- 14 languages. One small exe, no installer, nothing else to install (Windows 10 / 11; the window opens in Microsoft Edge, which is part of Windows).
+- 4 languages: English, Ukrainian, Polish, German. One small exe, no installer, nothing else to install (Windows 10 / 11; the window opens in Microsoft Edge, which is part of Windows).
 
 ## 3 steps
 
@@ -43,11 +45,12 @@ Marstek's document warns that turning on the Local API *“may cause certain bui
 
 | Item | What it does |
 |---|---|
+| Open | The program window with the station data (a click on the icon does the same) |
 | Refresh now | Asks the station right away (normally every 2 minutes; not more often than every 30 s) |
 | Update every | 2 min (recommended), 5, 10 or 30 min. More often (1 min, 30 s, 10 s) — only after a warning and “I take full responsibility” |
 | Find station / enter IP… | Opens the window: search again, or type the IP (`192.168.1.50`, or `192.168.1.50:49200` if you set another port in the Marstek app) |
 | Notifications | Running on battery, Low charge, low charge level |
-| Language | Automatic or one of 14 languages |
+| Language | Automatic (the Windows language if it is one of the 4, otherwise English), English, Українська, Polski, Deutsch |
 | Start with Windows | On / off |
 | About | Version, what the app does and does not do, the log folder |
 | Exit | Closes the app |
@@ -63,7 +66,7 @@ The window shows the same steps with pictures and keeps searching. In short:
 
 ## Remove
 
-Right-click the icon → uncheck **Start with Windows** → **Exit**. Then delete `MarstekTray.exe`.
+Right-click the icon → uncheck **Start with Windows** → **Exit**. Then delete `MarstekTray.exe` and the **Marstek Tray (unofficial)** shortcut in the Start menu.
 Settings are in `%APPDATA%\MarstekTray`, the log in `%LOCALAPPDATA%\MarstekTray` — delete these folders too if you like.
 
 ## Privacy
