@@ -1,5 +1,5 @@
 # Marstek Tray site (GitHub Pages): python -I -X utf8 site/sobrat.py  ->  site/gotovo/ (= gh-pages branch)
-# Pages: / (English), /uk/, /pl/, /de/. Texts: site/teksty.py + the program's guide texts from src/Lang.cs.
+# Pages: / (Ukrainian, main), /en/, /pl/, /de/; old /uk/ -> redirect to /. Texts: site/teksty.py + the program's guide texts from src/Lang.cs.
 # Static files: site/static/ (Google verification file, IndexNow key, icons, og.png, screenshots).
 import html, json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +11,8 @@ DL = REPO + "/releases/latest/download/MarstekTray.exe"
 VERSION = "1.0.0"
 EXE = os.path.join(ROOT, "..", "..", "dist", "MarstekTray.exe")
 SIZE_B = os.path.getsize(EXE) if os.path.exists(EXE) else 203264
-LANGS = ["en", "uk", "pl", "de"]
+LANGS = ["uk", "en", "pl", "de"]
+HOME = "uk"  # language of the site root (Vanya 02.12: main site in Ukrainian)
 LNAME = {"en": "English", "uk": "Українська", "pl": "Polski", "de": "Deutsch"}
 LSHORT = {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}
 OGLOC = {"en": "en_US", "uk": "uk_UA", "pl": "pl_PL", "de": "de_DE"}
@@ -60,7 +61,7 @@ def app_h(s):
 
 
 def url(lang):
-    return BASE if lang == "en" else BASE + lang + "/"
+    return BASE if lang == HOME else BASE + lang + "/"
 
 
 # schematic station drawings (not the real look)
@@ -95,12 +96,12 @@ CSS = open(os.path.join(HERE, "stil.css"), encoding="utf-8").read()
 
 def page(lang):
     t = T[lang]
-    pre = "" if lang == "en" else "../"
+    pre = "" if lang == HOME else "../"
     alt = "\n".join('<link rel="alternate" hreflang="%s" href="%s">' % (c, url(c)) for c in LANGS) + '\n<link rel="alternate" hreflang="x-default" href="%s">' % BASE
     langs = "".join('<a href="%s"%s hreflang="%s" lang="%s">%s</a>' % (pre + ("" if c == "en" else c + "/") if True else "", ' class="on" aria-current="true"' if c == lang else "", c, c, LSHORT[c]) for c in LANGS)
     langs = ""
     for c in LANGS:
-        href = (pre if lang != "en" else "") + ("" if c == "en" else c + "/")
+        href = (pre if lang != HOME else "") + ("" if c == HOME else c + "/")
         if href == "":
             href = "./"
         langs += '<a href="%s" hreflang="%s" lang="%s"%s>%s</a>' % (href, c, c, ' class="on" aria-current="true"' if c == lang else "", LSHORT[c])
@@ -251,9 +252,16 @@ def main():
         for f in fn:
             shutil.copy2(os.path.join(dp, f), os.path.join(OUT, rel, f))
     for c in LANGS:
-        d = OUT if c == "en" else os.path.join(OUT, c)
+        d = OUT if c == HOME else os.path.join(OUT, c)
         os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w", encoding="utf-8", newline="\n").write(page(c))
+    # old /uk/ address (Ukrainian page until 02.12) -> redirect to the root, not in the sitemap
+    os.makedirs(os.path.join(OUT, "uk"), exist_ok=True)
+    open(os.path.join(OUT, "uk", "index.html"), "w", encoding="utf-8", newline="\n").write(
+        '<!doctype html>\n<html lang="uk">\n<head>\n<meta charset="utf-8">\n<title>Marstek Tray</title>\n'
+        '<link rel="canonical" href="%s">\n<meta http-equiv="refresh" content="0; url=%s">\n'
+        '<script>location.replace("../" + location.search + location.hash);</script>\n</head>\n'
+        '<body><p><a href="%s">Marstek Tray</a></p></body>\n</html>\n' % (BASE, BASE, BASE))
     # sitemap with language alternates
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for c in LANGS:
