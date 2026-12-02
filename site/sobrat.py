@@ -8,7 +8,7 @@ OUT = os.environ.get("SITE_OUT") or os.path.join(HERE, "gotovo")   # SITE_OUT: p
 BASE = "https://kotovskivan.github.io/MarstekTray-Unofficial/"
 REPO = "https://github.com/kotovskivan/MarstekTray-Unofficial"
 DL = REPO + "/releases/latest/download/MarstekTray.exe"
-VERSION = "1.0.0"   # the download (releases/latest); until the updated build is out the new screens say "coming soon"
+VERSION = "1.0.0"   # the download (releases/latest), updated build 02.12
 EXE = os.path.join(ROOT, "..", "..", "relizy", VERSION, "MarstekTray.exe")
 SIZE_B = os.path.getsize(EXE) if os.path.exists(EXE) else 203264
 LANGS = ["uk", "en", "pl", "de"]
@@ -182,9 +182,8 @@ def page(lang):
       <a class="btn" href="{REPO}">{html.escape(t["src_btn"])}</a>
     </div>
     <p class="meta">{html.escape(dl_meta)} · {html.escape(t["hero_note"])}</p>
-    <p class="soon">{html.escape(t["soon"])}</p>
   </div>
-  <div class="hs" title="{html.escape(t["soon_shots"])}">
+  <div class="hs">
     <img class="win" src="{img(lang + '-okno.png')}" width="1440" height="942" alt="{html.escape(t["shot1"])}" fetchpriority="high">
     <img class="fly" src="{img(lang + '-vsplyvashka.png')}" width="1008" height="634" alt="{html.escape(t["shot_fly"])}">
   </div>
@@ -203,7 +202,7 @@ def page(lang):
 </section>
 
 <section class="block">
-  <h2>{html.escape(t["shots_title"])}</h2><p class="sub">{html.escape(t["soon_shots"])}</p>
+  <h2>{html.escape(t["shots_title"])}</h2>
   <div class="shots">
     <figure><img src="{img(lang + '-poshuk.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_search"])}"><figcaption>{html.escape(t["shot_search"])}</figcaption></figure>
     <figure><img src="{img(lang + '-zaryadka.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_charge"])}"><figcaption>{html.escape(t["shot_charge"])}</figcaption></figure>
