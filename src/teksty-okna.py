@@ -1,7 +1,7 @@
-# Window texts of Marstek Tray (4 languages: en uk pl de) -> written into src/Lang.cs (python -I -X utf8 src/teksty-okna.py).
-# The path in the Marstek app was taken from real screenshots (iPhone, Ukrainian UI): station -> gear -> Settings: Wi-Fi (IP under it),
-# further down Local API (with an Open API note) -> Ports 30000. Item names in other languages were not seen: the gear, Local API and 30000 are the same everywhere.
-# data-h texts may contain <b>...</b> and <code>...</code>; the others are plain text.
+# Тексты окна Marstek Tray (4 языка: en uk pl de) -> вставка в src/Lang.cs (python -I -X utf8 src/teksty-okna.py).
+# Путь в приложении Marstek — по скринам Вани 02.12 (iPhone, укр.): станция -> шестеренка -> «Налаштування»: Wi-Fi (под ним IP),
+# ниже «Local API» (подпись про Open API) -> «Порти 30000». Названия пунктов на других языках не видели: шестеренка, «Local API», 30000 — везде одинаковы.
+# В data-h текстах можно <b>…</b> и <code>…</code>; в остальных — только текст.
 import re, sys, os
 
 T = {}
@@ -192,6 +192,10 @@ T["de"] = dict(
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "teksty-opros.py"), encoding="utf-8").read())
 for _c in X:
     T[_c].update(X[_c])
+# variant A window texts (teksty-a.py next to this file)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "teksty-a.py"), encoding="utf-8").read())
+for _c in A:
+    T[_c].update(A[_c])
 codes = ["en", "uk", "pl", "de"]
 keys = list(T["en"].keys())
 for c in codes:

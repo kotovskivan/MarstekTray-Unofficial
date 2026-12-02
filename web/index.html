@@ -7,220 +7,263 @@
 <title>Marstek Tray (unofficial)</title>
 <link rel="icon" href="/favicon.png">
 <style>
+/* Вариант A «Прибор» — общий стиль: родной Windows 11 (цвета и размеры как у системных окон у часов).
+   Темная тема по умолчанию, светлая — по теме Windows. Акцент = акцент Вани (#315a80), в программе брать системный. */
 :root {
-  --bg: #0e1014; --surface: #161a20; --surface2: #1c2129; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
-  --text: #e9edf2; --mute: #98a2ad; --faint: #6b7480;
-  --accent: #2fbf5b; --accent-2: #7fe39a; --accent-ink: #06210f; --warn: #f2b632; --err: #ff6b6b;
-  --phone: #0a0c10; --screen: #1a1f27; --screen-row: #262c36;
+  color-scheme: dark;
+  --bg: #202020;          /* окно (Mica) */
+  --fly: #2c2c2c;         /* всплывашка / меню */
+  --bar: #1c1c1c;         /* полоса действий внизу */
+  --layer: #2b2b2b;       /* группа строк в настройках */
+  --layer-line: #1d1d1d;
+  --divider: #3a3a3a;
+  --ctl: #2d2d2d; --ctl-h: #323232; --ctl-p: #282828;
+  --ctl-b: rgba(255,255,255,.075); --ctl-bb: rgba(255,255,255,.04);
+  --t1: #ffffff; --t2: #c5c5c5; --t3: #9d9d9d; --t4: #6f6f6f;
+  --accent: #315a80; --accent-h: #3a6893; --accent-t: #ffffff;
+  --ok: #6ccb5f; --warn: #fce100; --crit: #ff99a4;
+  --track: #484848;
+  --flow-off: #454545; --flow-on: #f0f0f0;
+  --shadow: 0 8px 32px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.3);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-d: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  color-scheme: dark;
+  --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
 }
 @media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f6f9; --surface: #ffffff; --surface2: #eef1f5; --line: rgba(15,23,42,.08); --line2: rgba(15,23,42,.16);
-    --text: #12161c; --mute: #5b6571; --faint: #8a939e;
-    --accent: #1f9d48; --accent-2: #1f9d48; --accent-ink: #ffffff; --warn: #b7791f; --err: #d64545;
-    --phone: #1b1f26; --screen: #f3f5f8; --screen-row: #dde2e8;
+  :root:not([data-theme="dark"]) {
     color-scheme: light;
+    --bg: #f3f3f3; --fly: #f9f9f9; --bar: #eeeeee; --layer: #fbfbfb; --layer-line: #e5e5e5; --divider: #e3e3e3;
+    --ctl: #fefefe; --ctl-h: #f6f6f6; --ctl-p: #f0f0f0; --ctl-b: rgba(0,0,0,.075); --ctl-bb: rgba(0,0,0,.16);
+    --t1: #1b1b1b; --t2: #5c5c5c; --t3: #8a8a8a; --t4: #b0b0b0;
+    --ok: #0f7b0f; --warn: #9d5d00; --crit: #c42b1c; --track: #c8c8c8;
+    --flow-off: #cfcfcf; --flow-on: #1b1b1b;
+    --shadow: 0 8px 32px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.08);
   }
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--t1); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
+button, select { font: inherit; color: inherit; }
+.ico { font-family: var(--icons); font-style: normal; font-weight: 400; line-height: 1; -webkit-font-smoothing: antialiased; }
+
+/* кнопки как в Windows 11 */
+.btn { height: 32px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--ctl-b); border-bottom-color: var(--ctl-bb);
+  background: var(--ctl); color: var(--t1); cursor: default; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn:hover { background: var(--ctl-h); }
+.btn:active { background: var(--ctl-p); color: var(--t2); }
+.btn.accent { background: var(--accent); border-color: rgba(255,255,255,.08); border-bottom-color: rgba(0,0,0,.25); color: var(--accent-t); }
+.btn.accent:hover { background: var(--accent-h); }
+.btn.icon { width: 36px; padding: 0; justify-content: center; background: transparent; border-color: transparent; font-size: 16px; }
+.btn.icon:hover { background: var(--ctl); }
+.btn.subtle { background: transparent; border-color: transparent; }
+.btn.subtle:hover { background: var(--ctl); }
+.link { background: none; border: 0; padding: 0; color: #99ebff; cursor: pointer; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .link { color: #003e92; } }
+
+/* строка «на связи» и заряд — как во всплывашке-образце */
+.status { display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 13px; line-height: 18px; }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.status .dot.off { background: var(--t4); }
+.pct { font: 600 60px/1 var(--font-d); letter-spacing: -.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pct small { font-size: .62em; font-weight: 600; margin-left: .12em; }
+.state { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 21px; color: var(--t1); }
+.state .mark { color: var(--warn); font-weight: 700; font-size: 17px; width: 8px; flex: none; text-align: center; }
+.prog { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 2px; background: var(--ok); }
+.prog.low i { background: var(--warn); } .prog.crit i { background: var(--crit); }
+
+/* «кольцо» прогресса Windows 11 */
+.ring { width: 20px; height: 20px; flex: none; animation: ringspin 1.4s linear infinite; }
+.ring circle { fill: none; stroke: var(--accent-h); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 18 60; }
+@keyframes ringspin { to { transform: rotate(360deg); } }
+
+/* мигание WIFI на рисунке станции, пока ищем */
+.st-searching .st-wifi { animation: wifiblink 1.6s ease-in-out infinite; }
+@keyframes wifiblink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+
+/* BATTERY на станции — анимация SMIL внутри stanciya.js (разряд справа налево, заряд слева направо, цикл 1,7 с) */
+
+/* живой поток: точки бегут по линии, когда есть ватты */
+.flow-on { stroke: var(--flow-on); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: .1 9; animation: flowrun .9s linear infinite; fill: none; }
+.flow-base { stroke: var(--flow-off); stroke-width: 1.5; fill: none; }
+.flow-head { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes flowrun { to { stroke-dashoffset: -9.1; } }
+@media (prefers-reduced-motion: reduce) { .flow-on, .ring, .st-searching .st-wifi { animation: none; } }
+
+/* ---- окно программы, оформление A «Прилад» ---- */
+:root { --ill: var(--ok); --ill-row: #3a3a3a; --ill-box: #333; --ill-phone: #0d0d0d; --ill-screen: #262626; --cbg: #433519; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --ill-row: #dcdcdc; --ill-box: #e9e9e9; --ill-phone: #1b1b1b; --ill-screen: #f3f3f3; --cbg: #fff4ce; } }
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--text); font: 14.5px/1.5 var(--font); display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; }
+body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; }
 input, code { -webkit-user-select: text; user-select: text; }
-button { font: inherit; color: inherit; }
+main { flex: 1; position: relative; padding: 22px 28px 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+main.fixed { overflow: hidden; }
+.view { display: none; position: relative; }
+.view.on { display: block; animation: vin .22s ease both; }
+@keyframes vin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#v-main.on, #v-search.on, #v-found.on { height: 100%; }
+.cmd { flex: none; height: 64px; background: var(--bar); display: flex; align-items: center; gap: 8px; padding: 0 16px 0 14px; }
+.cmd .sp { flex: 1; }
+.askbar { position: absolute; left: 28px; right: 28px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 12px 14px 12px 18px;
+  background: var(--fly); border: 1px solid var(--ctl-b); border-radius: 8px; box-shadow: var(--shadow); }
+.askbar .tx { flex: 1; } .askbar b { display: block; font-weight: 600; } .askbar span { color: var(--t2); font-size: 13px; }
+.refmsg { color: var(--t2); font-size: 13px; line-height: 16px; max-width: 420px; text-align: right; }
+.refmsg.err { color: var(--crit); }
+[hidden] { display: none !important; }
+h1 { margin: 0; font: 600 28px/36px var(--font-d); }
+h2 { margin: 0; font: 600 20px/28px var(--font-d); }
+.sub { margin: 8px 0 0; color: var(--t2); max-width: 64ch; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+code { font: 600 13px/1 Consolas, monospace; background: var(--ctl); border: 1px solid var(--ctl-b); border-radius: 4px; padding: 2px 6px; }
 
-/* header */
-header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); flex: none; }
-.brand { display: flex; align-items: center; gap: 10px; font: 600 15px/1 var(--font-d); letter-spacing: .01em; }
-.brand svg { width: 22px; height: 22px; }
-.chip { font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); border: 1px solid var(--line2); border-radius: 999px; padding: 4px 8px; }
-header .sp { flex: 1; }
-.hbtn { background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; color: var(--mute); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.hbtn:hover { background: var(--surface2); color: var(--text); }
-select.lang { appearance: none; -webkit-appearance: none; background: var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2398a2ad' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;
-  color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 28px 6px 10px; font: inherit; cursor: pointer; }
+/* Усі дані: станция в центре, сонце и мережа входят слева, розетка выходит справа */
+#v-main h1 { text-box: trim-both cap alphabetic; margin-top: 6px; }
+#v-main .status { margin-top: 14px; }
+.soc { position: absolute; right: 0; top: 6px; width: 300px; }
+.soc .pct { text-box: trim-both cap alphabetic; margin-left: -.05em; }
+.soc .state { margin-top: 16px; display: flex; gap: 8px; align-items: baseline; font-size: 15px; line-height: 20px; }
+.soc .state .mark { width: auto; font-size: 15px; line-height: 20px; }
+.soc .prog { margin-top: 16px; }
+.pct .nd { font-size: .5em; color: var(--t3); }
+.soc .rest { margin-top: 8px; color: var(--t2); font-size: 13px; line-height: 18px; }
+.flow { position: absolute; left: 0; top: 118px; width: 100%; height: auto; }
+.flow .lb { font: 400 13px var(--font); fill: var(--t2); }
+.flow .val { font: 600 22px var(--font-d); fill: var(--t1); }
+.flow .val.off { fill: var(--t3); }
+.facts { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 13px; color: var(--t3); }
+.facts b { font-weight: 400; color: var(--t1); margin-left: 6px; }
 
-/* views */
-main { flex: 1; overflow: auto; padding: 26px 30px 30px; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
-.view { display: none; animation: in .28s ease both; }
-.view.on { display: block; }
-@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-h1 { font: 600 26px/1.2 var(--font-d); letter-spacing: -.01em; }
-h2 { font: 600 17px/1.3 var(--font-d); }
-.sub { color: var(--mute); margin-top: 6px; max-width: 60ch; }
-.center { min-height: calc(100vh - 140px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.center .sub { margin-left: auto; margin-right: auto; }
+/* поиск */
+.search { display: grid; grid-template-columns: 380px 1fr; gap: 36px; align-items: center; height: 100%; }
+.search .pic svg, .found .pic svg { display: block; width: 100%; height: auto; }
+.search .h { display: flex; align-items: center; gap: 14px; }
 
-/* radar */
-.radar { position: relative; width: 168px; height: 168px; margin-bottom: 26px; }
-.radar i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: ring 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
-.radar i:nth-child(2) { animation-delay: .8s; } .radar i:nth-child(3) { animation-delay: 1.6s; }
-@keyframes ring { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
-.radar .core { position: absolute; inset: 50px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line2); display: grid; place-items: center; }
-.radar .core svg { width: 34px; height: 34px; }
+/* найдено */
+.found { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.found .pic { width: 320px; margin-bottom: 18px; }
+.found .pct { margin: 14px 0 6px; }
+.found .meta { color: var(--t2); }
 
-/* found */
-.ok { width: 96px; height: 96px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; margin-bottom: 22px; animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
-.ok svg { width: 46px; height: 46px; }
-.ok path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s .25s ease forwards; }
-@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-.big { font: 700 54px/1 var(--font-d); margin: 18px 0 4px; letter-spacing: -.02em; }
-.meta { color: var(--mute); }
-
-/* buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 10px 18px; border: 1px solid var(--line2); background: var(--surface2); cursor: pointer; font-weight: 600; transition: transform .08s, background .15s, border-color .15s; white-space: nowrap; }
-.btn:hover { border-color: var(--faint); } .btn:active { transform: scale(.98); }
-.btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
-.btn.primary:hover { filter: brightness(1.07); }
-.btn[disabled] { opacity: .5; pointer-events: none; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-
-/* help */
-.live { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 7px 12px 7px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--mute); font-size: 13px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: beat 1.6s infinite; flex: none; }
-@keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(47,191,91,.55); } 70% { box-shadow: 0 0 0 9px rgba(47,191,91,0); } 100% { box-shadow: 0 0 0 0 rgba(47,191,91,0); } }
-.why { margin: 22px 0 14px; color: var(--text); max-width: 64ch; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-top: 12px; }
-.card .cap { display: flex; align-items: center; gap: 12px; }
-.card .cap .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; flex: none; }
-.card .cap .ic svg { width: 20px; height: 20px; }
-.card p { color: var(--mute); margin-top: 8px; }
-.steps { list-style: none; margin-top: 8px; }
-.step { display: grid; grid-template-columns: 34px 1fr 118px; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+/* не найдено: шаги */
+.live { display: flex; align-items: center; gap: 12px; margin-top: 10px; color: var(--t2); }
+.why { margin: 18px 0 0; max-width: 72ch; }
+.group { margin-top: 16px; background: var(--layer); border: 1px solid var(--layer-line); border-radius: 6px; }
+.group > h2 { padding: 14px 20px 4px; font-size: 16px; line-height: 22px; }
+.steps { list-style: none; margin: 0; padding: 0 20px 6px; }
+.step { display: grid; grid-template-columns: 28px 1fr 104px; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--divider); }
 .step:first-child { border-top: 0; }
-.num { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-2); display: grid; place-items: center; font: 700 14px/1 var(--font-d); }
-.step > div > b { display: block; font: 600 15px/1.3 var(--font-d); }
-.step > div > span { color: var(--mute); display: block; margin-top: 3px; }
-.step > div > span b { color: var(--text); font-weight: 600; }
-.step code, .tip code { font: 600 13px/1 Consolas, monospace; background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: var(--text); }
-.ill { width: 118px; height: 150px; }
-.more { margin-top: 18px; }
-.link { background: none; border: 0; color: var(--accent-2); cursor: pointer; font-weight: 600; padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; }
-.link svg { transition: transform .2s; }
-.link.open svg { transform: rotate(90deg); }
-.manual { display: none; }
-.manual.on { display: block; animation: in .25s ease both; }
-.ipline { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-.ipline input { flex: 1; min-width: 200px; max-width: 280px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; font: 600 15px/1.2 Consolas, "Segoe UI", monospace; outline: none; }
-.ipline input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,191,91,.18); }
-.msg { margin-top: 10px; min-height: 1.5em; font-size: 13.5px; }
-.msg.err { color: var(--err); } .msg.ok { color: var(--accent-2); } .msg.busy { color: var(--mute); }
-.tip { color: var(--mute); font-size: 13px; margin-top: 6px; }
-.where { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.where ol { margin: 8px 0 0 20px; color: var(--mute); }
-.where li { margin: 6px 0; }
-.where li b { color: var(--text); font-weight: 600; }
+.num { color: var(--t3); font: 600 15px/1 var(--font-d); font-variant-numeric: tabular-nums; }
+.step > div > b { display: block; font: 600 15px/20px var(--font-d); }
+.step > div > span { color: var(--t2); display: block; margin-top: 2px; }
+.step > div > span b { color: var(--t1); font-weight: 600; }
+.ill { width: 104px; height: 132px; }
 
-/* chooser */
-.list { margin-top: 18px; display: grid; gap: 10px; max-width: 520px; }
-.pick { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
-.pick:hover { border-color: var(--accent); }
-.pick svg { width: 28px; height: 28px; flex: none; }
-.pick small { color: var(--mute); display: block; }
+/* ручной IP */
+.manual { margin: 16px 0 24px; padding: 16px 20px 18px; background: var(--layer); border: 1px solid var(--layer-line); border-radius: 6px; }
+.manual h2 { font-size: 16px; line-height: 22px; }
+.ipline { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.ipline input { width: 240px; height: 32px; background: var(--ctl); color: var(--t1); border: 1px solid var(--ctl-b); border-bottom: 1px solid var(--t3);
+  border-radius: 4px; padding: 0 10px; font: 600 14px/1 Consolas, "Segoe UI", monospace; outline: none; }
+.ipline input:focus { border-bottom: 2px solid #99ebff; background: var(--bg); }
+.tip { color: var(--t2); font-size: 13px; margin-top: 8px; }
+.msg { margin-top: 8px; min-height: 20px; font-size: 13px; }
+.msg.err { color: var(--crit); } .msg.ok { color: var(--ok); } .msg.busy { color: var(--t2); }
+.where { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.where h2 { font-size: 14px; line-height: 20px; }
+.where ol { margin: 6px 0 0 20px; padding: 0; color: var(--t2); }
+.where li { margin: 4px 0; } .where li b { color: var(--t1); font-weight: 600; }
 
-/* about */
-.facts { margin-top: 18px; display: grid; gap: 10px; max-width: 620px; }
-.fact { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.fact svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
-.fact span { color: var(--mute); }
-.ver { color: var(--faint); margin-top: 14px; font-size: 13px; }
+/* твоя станция */
+.cur { display: flex; gap: 24px; align-items: center; margin-top: 18px; }
+.cur .pic { width: 200px; flex: none; }
+.cur .pic svg { display: block; width: 100%; height: auto; }
+.cur .pct { font-size: 48px; }
+.cur .meta { color: var(--t2); margin-top: 8px; }
 
-/* program window (dashboard) */
-.dash { margin-top: 0; padding: 20px 22px; }
-.dh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.dn { display: flex; align-items: center; gap: 10px; }
-.dn b { font: 600 19px/1.2 var(--font-d); }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mute); background: var(--surface2); border-radius: 999px; padding: 3px 10px 3px 8px; }
-.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.pill.off i { background: var(--faint); }
-.dm { display: flex; align-items: flex-end; gap: 22px; margin-top: 8px; flex-wrap: wrap; }
-.dsoc { font: 700 64px/1 var(--font-d); letter-spacing: -.03em; }
-.dside { padding-bottom: 8px; }
-.dstat { font: 600 16px/1.3 var(--font-d); }
-.bar { height: 8px; border-radius: 99px; background: var(--surface2); margin-top: 16px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .6s ease; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
-.tiles.two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.tile { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 15px; min-height: 92px; }
-.tile svg { width: 20px; height: 20px; color: var(--mute); display: block; margin-bottom: 8px; }
-.tile small { display: block; color: var(--mute); font-size: 13px; }
-.tile b { display: block; font: 600 22px/1.25 var(--font-d); margin-top: 2px; }
-.tile .meta { font-size: 12.5px; }
-.tile.upd .btn { position: absolute; right: 14px; top: 14px; }
-.btn.sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+/* несколько станций */
+.list { margin-top: 18px; display: grid; gap: 4px; max-width: 560px; }
+.pick { display: flex; align-items: center; gap: 16px; text-align: left; padding: 10px 16px; border-radius: 6px; background: var(--layer); border: 1px solid var(--layer-line); cursor: default; }
+.pick:hover { background: var(--ctl-h); }
+.pick .mini { width: 96px; flex: none; } .pick .mini svg { display: block; width: 100%; height: auto; }
+.pick small { color: var(--t2); display: block; }
 
-/* risk window */
-.card.risk { border-color: rgba(242,182,50,.45); }
-.card.risk .cap { align-items: flex-start; }
-.card.risk .cap p { color: var(--text); }
-.resp { margin-top: 12px !important; color: var(--text) !important; font-weight: 600; }
-.opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-.opt { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); cursor: pointer; font-weight: 600; }
-.opt.on { border-color: var(--warn); box-shadow: 0 0 0 3px rgba(242,182,50,.18); }
-.chk { display: flex; gap: 10px; align-items: center; margin-top: 16px; cursor: pointer; }
-.chk input { width: 18px; height: 18px; accent-color: var(--warn); }
-.btn.warnbtn { background: var(--warn); border-color: transparent; color: #1b1300; }
+/* частіше 2 хв — на свій ризик */
+.caution { display: grid; grid-template-columns: 20px 1fr; gap: 14px; margin-top: 16px; padding: 14px 18px; border-radius: 4px; background: var(--cbg); border: 1px solid rgba(0,0,0,.2); }
+.caution .i { width: 18px; height: 18px; border-radius: 50%; background: var(--warn); color: #000; display: grid; place-items: center; font: 700 12px/1 var(--font); margin-top: 1px; }
+.caution p { margin: 0; } .caution .resp { margin-top: 8px; font-weight: 600; }
+.opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.opt.on { background: var(--accent); color: var(--accent-t); border-color: transparent; }
+.chk { display: flex; gap: 10px; align-items: center; margin-top: 16px; cursor: default; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent-h); }
 
-@media (max-width: 620px) { .step { grid-template-columns: 34px 1fr; } .ill { display: none; } main { padding: 20px; } }
+/* про програму, налаштування */
+.rowi { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 16px 10px 20px; }
+.rowi + .rowi { border-top: 1px solid var(--layer-line); }
+.rowi .k { flex: 1; }
+.rowi .k small { display: block; color: var(--t2); font-size: 12px; line-height: 16px; }
+.rowi .mark { color: var(--warn); font-weight: 700; margin-right: 8px; }
+.about .rowi { min-height: 48px; color: var(--t2); }
+.rowi.col { flex-direction: column; align-items: stretch; gap: 12px; padding-top: 14px; padding-bottom: 16px; }
+.icons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ic { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 6px; border: 1px solid var(--ctl-b); background: var(--ctl); color: var(--t2); font-size: 12px; line-height: 16px; text-align: center; cursor: default; }
+.ic:hover { background: var(--ctl-h); }
+.ic.on { border: 2px solid var(--accent-h); padding: 9px 3px 7px; color: var(--t1); }
+.ic .chip { width: 68px; height: 60px; border-radius: 4px; display: grid; place-items: center; background: #1c1c1c; }
+.ic .chip.light { background: #eeeeee; }
+.ic img { width: 48px; height: 48px; }
+.tgl { display: inline-flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; color: var(--t1); cursor: default; }
+.tgl i { width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--t2); position: relative; flex: none; }
+.tgl i::after { content: ""; position: absolute; left: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--t2); transition: left .12s; }
+.tgl.on i { background: var(--accent); border-color: var(--accent); }
+.tgl.on i::after { left: 23px; background: #fff; }
+.ver { color: var(--t3); margin-top: 12px; font-size: 12px; }
+select.combo { appearance: none; -webkit-appearance: none; min-width: 230px; height: 32px; padding: 0 34px 0 12px; border-radius: 4px; border: 1px solid var(--ctl-b); border-bottom-color: var(--ctl-bb);
+  background: var(--ctl) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.3' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--t1); font: inherit; }
+select.combo option { background: var(--fly); color: var(--t1); }
+@media (max-width: 760px) { .search { grid-template-columns: 1fr; } .search .pic { max-width: 320px; } .soc { position: static; width: auto; margin-top: 18px; } .step { grid-template-columns: 28px 1fr; } .ill { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg>
-    <span>Marstek Tray</span><span class="chip" id="unofficial">unofficial</span>
-  </div>
-  <div class="sp"></div>
-  <select class="lang" id="lang" aria-label="Language"></select>
-  <button class="hbtn" id="aboutBtn" title="About"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-t="w_about"></span></button>
-</header>
-
-<main>
-  <!-- searching -->
+<main id="main">
+  <!-- первый запуск: «Запускати разом з Windows?» (ответ — в settings.ini, больше не спрашивает) -->
+  <div class="askbar" id="askAuto" hidden><div class="tx"><b data-t="w_a_auto_q"></b><span data-t="w_a_auto_sub"></span></div>
+    <button class="btn accent" id="askYes" data-t="w_a_yes"></button><button class="btn" id="askNo" data-t="w_a_no"></button></div>
+  <!-- поиск -->
   <section class="view" id="v-search">
-    <div class="center">
-      <div class="radar"><i></i><i></i><i></i><div class="core"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="1.6" width="5" height="2.4" rx="1" fill="currentColor"/><path d="M12.8 9.5l-3 4.6h2.3l-.9 4.1 3.2-5h-2.3z" fill="var(--accent)"/></svg></div></div>
-      <h1 data-t="w_search"></h1>
-      <p class="sub" data-t="w_search_sub"></p>
+    <div class="search">
+      <div class="pic" id="sPic"></div>
+      <div>
+        <div class="h"><svg class="ring" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg><h2 data-t="w_search"></h2></div>
+        <p class="sub" data-t="w_search_sub"></p>
+      </div>
     </div>
   </section>
 
-  <!-- found -->
+  <!-- найдено -->
   <section class="view" id="v-found">
-    <div class="center">
-      <div class="ok"><svg viewBox="0 0 48 48" fill="none"><path d="M13 25l7 7 15-16" stroke="var(--accent-ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="found">
+      <div class="pic" id="fPic"></div>
       <h1 data-t="w_found"></h1>
-      <div class="big" id="fSoc"></div>
+      <div class="pct" id="fSoc"></div>
       <div class="meta" id="fMeta"></div>
-      <p class="sub" data-t="w_found_sub" style="margin-top:14px"></p>
-      <div class="row" style="margin-top:22px; justify-content:center"><button class="btn primary" id="doneBtn" data-t="w_done"></button></div>
+      <p class="sub" data-t="w_found_sub"></p>
     </div>
   </section>
 
-  <!-- several stations -->
+  <!-- несколько станций -->
   <section class="view" id="v-choose">
     <h1 data-t="many"></h1>
     <div class="list" id="chooseList"></div>
   </section>
 
-  <!-- not found: help -->
+  <!-- не найдено: шаги в приложении Marstek -->
   <section class="view" id="v-help">
-    <h1 id="helpTitle" data-t="w_nf"></h1>
-    <div class="live"><span class="dot"></span><span data-t="w_live"></span></div>
+    <h1 data-t="w_nf"></h1>
+    <div class="live"><svg class="ring" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg><span data-t="w_live"></span></div>
     <p class="why" data-t="w_why"></p>
-
-    <div class="card" id="bleCard" style="display:none">
-      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8-4 4V2l4 4-8 8" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2 data-t="w_ble"></h2></div>
-      <p data-t="w_ble_sub"></p>
-      <div class="row" style="margin-top:12px"><button class="btn primary" id="bleBtn" data-t="w_ble_btn"></button></div>
-      <div class="msg" id="bleMsg"></div>
-    </div>
-
-    <div class="card">
-      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><rect x="5.5" y="1.8" width="9" height="16.4" rx="2.2" stroke="var(--accent)" stroke-width="1.5"/><path d="M8.5 15.5h3" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg></div><h2 data-t="w_app"></h2></div>
+    <div class="group">
+      <h2 data-t="w_app"></h2>
       <ol class="steps">
         <li class="step"><div class="num">1</div><div><b data-t="s1t"></b><span data-h="s1d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="1"></svg></li>
         <li class="step"><div class="num">2</div><div><b data-t="s2t"></b><span data-h="s2d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="2"></svg></li>
@@ -230,95 +273,662 @@ h2 { font: 600 17px/1.3 var(--font-d); }
         <li class="step"><div class="num">6</div><div><b data-t="s6t"></b><span data-h="s6d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="6"></svg></li>
       </ol>
     </div>
-
-    <div class="more">
-      <button class="link" id="manualBtn"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5L6.5 5 3 8.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span data-t="w_manual"></span></button>
-      <div class="card manual" id="manual">
-        <p style="margin-top:0" data-t="w_manual_sub"></p>
-        <div class="ipline"><input id="ip" placeholder="192.168.1.50" spellcheck="false" autocomplete="off"><button class="btn primary" id="connectBtn" data-t="connect"></button></div>
-        <div class="tip" data-h="w_port"></div>
-        <div class="msg" id="ipMsg"></div>
-        <div class="where">
-          <h2 data-t="w_where"></h2>
-          <ol>
-            <li data-h="w_where1"></li>
-            <li data-h="w_where2"></li>
-            <li data-h="w_where3"></li>
-          </ol>
-        </div>
-      </div>
-    </div>
+    <div id="helpSlot"></div>
   </section>
 
-  <!-- the program window: station data -->
+  <!-- Усі дані -->
   <section class="view" id="v-main">
-    <div class="card dash">
-      <div class="dh"><div class="dn"><b id="dName"></b><span class="pill" id="dOnline"><i></i><span></span></span></div><span class="meta" id="dIp"></span></div>
-      <div class="dm">
-        <div class="dsoc" id="dSoc">—</div>
-        <div class="dside"><div class="dstat" id="dStatus"></div><div class="meta" id="dCap"></div></div>
-      </div>
-      <div class="bar"><i id="dBar"></i></div>
+    <h1 id="mName"></h1>
+    <div class="status"><i class="dot" id="mDot"></i><span id="mStatus"></span></div>
+    <div class="soc">
+      <div class="pct" id="mPct"></div>
+      <div class="state"><span class="mark" id="mMark"></span><span id="mState"></span></div>
+      <div class="prog" id="mProg"><i></i></div>
+      <div class="rest" id="mRest"></div>
     </div>
-    <div class="tiles">
-      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l-5 20M12 2l5 20M8.5 8h7M7.3 13h9.4M6 18h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="grid"></small><b id="dGrid">—</b></div>
-      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9v2.5M14.5 9v2.5M8.5 14h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="backup"></small><b id="dBackup">—</b></div>
-      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="solar"></small><b id="dSolar">—</b></div>
-      <div class="tile" id="tBat"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="17" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="w_d_bat"></small><b id="dBat">—</b></div>
-    </div>
-    <div class="tiles two">
-      <div class="tile"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="17" r="2" stroke="currentColor" stroke-width="1.5"/></svg><small data-t="w_d_mode"></small><b id="dMode">—</b></div>
-      <div class="tile upd"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><small data-t="w_d_updated"></small><b id="dUpd">—</b><span class="meta" id="dEvery"></span>
-        <button class="btn sm" id="dRefresh" data-t="w_d_refresh"></button></div>
-    </div>
-    <div class="row" style="margin-top:14px"><button class="link" id="dOther"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5L6.5 5 3 8.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span data-t="w_d_other"></span></button></div>
+    <svg class="flow" id="mFlow" viewBox="0 0 904 400"></svg>
+    <div class="facts" id="mFacts"></div>
   </section>
 
-  <!-- station already set: change -->
+  <!-- твоя станція: назад / шукати заново / ввести IP -->
   <section class="view" id="v-station">
     <h1 data-t="w_current"></h1>
-    <div class="big" id="sSoc" style="margin-top:14px"></div>
-    <div class="meta" id="sMeta"></div>
-    <div class="row" style="margin-top:22px"><button class="btn" id="researchBtn" data-t="w_change"></button></div>
+    <div class="cur"><div class="pic" id="cPic"></div><div><div class="pct" id="sSoc"></div><div class="meta" id="sMeta"></div></div></div>
+    <div id="stSlot"></div>
   </section>
 
-  <!-- more often than every 2 minutes: only at the user's own risk -->
+  <!-- частіше 2 хв — на свій ризик -->
   <section class="view" id="v-interval">
     <h1 data-t="w_risk_title"></h1>
-    <div class="card risk">
-      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5l8 14H2z" stroke="var(--warn)" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4M10 14.3v.2" stroke="var(--warn)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-        <p style="margin:0" data-t="w_risk_text"></p></div>
-      <p class="resp" data-t="w_risk_resp"></p>
-    </div>
+    <div class="caution"><span class="i">!</span><div><p data-t="w_risk_text"></p><p class="resp" data-t="w_risk_resp"></p></div></div>
     <div class="opts" id="riskOpts"></div>
     <label class="chk"><input type="checkbox" id="riskOk"><span data-t="w_risk_accept"></span></label>
-    <div class="row" style="margin-top:16px"><button class="btn warnbtn" id="riskSet" disabled data-t="w_risk_set"></button><button class="btn primary" id="riskBack" data-t="w_risk_back"></button></div>
     <div class="msg" id="riskMsg"></div>
   </section>
 
-  <!-- about -->
-  <section class="view" id="v-about">
-    <h1>Marstek Tray <span class="chip" style="vertical-align:middle" data-t="w_unoff_chip"></span></h1>
-    <div class="facts">
-      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.3" stroke="var(--warn)" stroke-width="1.5"/><path d="M9 5v5M9 12.6v.2" stroke="var(--warn)" stroke-width="1.7" stroke-linecap="round"/></svg><span data-t="w_unofficial"></span></div>
-      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2 9s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" stroke="var(--accent)" stroke-width="1.5"/><circle cx="9" cy="9" r="2.2" fill="var(--accent)"/></svg><span data-t="w_readonly"></span></div>
-      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2.5 8.5L9 3l6.5 5.5V15a1 1 0 01-1 1h-11a1 1 0 01-1-1z" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-t="w_privacy"></span></div>
-      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.3" stroke="var(--accent)" stroke-width="1.5"/><path d="M9 5v4.2l2.8 1.8" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg><span data-t="w_pollfact"></span></div>
+  <!-- налаштування -->
+  <section class="view" id="v-settings">
+    <h1 data-t="w_a_settings"></h1>
+    <div class="group">
+      <div class="rowi"><div class="k" data-t="w_a_lang"></div><select class="combo" id="lang" aria-label="Language"></select></div>
+      <div class="rowi col"><div class="k" data-t="w_a_icon"></div><div class="icons" id="setIcons"></div></div>
+      <div class="rowi"><div class="k"><span data-t="notify_bat"></span><small data-t="notify"></small></div><button class="tgl" id="setNb"><span></span><i></i></button></div>
+      <div class="rowi"><div class="k"><span id="setNlText"></span><small data-t="notify"></small></div><button class="tgl" id="setNl"><span></span><i></i></button></div>
+      <div class="rowi"><div class="k" data-t="w_a_low_at"></div><select class="combo" id="setLow"><option value="10">10 %</option><option value="20">20 %</option><option value="30">30 %</option><option value="50">50 %</option></select></div>
+      <div class="rowi"><div class="k" data-t="autostart"></div><button class="tgl" id="setAuto"><span></span><i></i></button></div>
+      <div class="rowi"><div class="k"><span data-t="w_poll_menu"></span><small id="setPoll"></small></div><button class="btn" id="setPoll2" data-t="w_risk_back"></button><button class="btn" id="setMore" data-t="w_poll_more"></button></div>
+      <div class="rowi" id="setStRow"><div class="k"><span data-t="w_a_station"></span><small id="setSt"></small></div><button class="btn" id="setOther" data-t="w_d_other"></button></div>
     </div>
-    <div class="row" style="margin-top:18px"><button class="btn" id="logBtn" data-t="w_log"></button><button class="btn" id="backBtn" data-t="w_back"></button></div>
+  </section>
+
+  <!-- про програму -->
+  <section class="view" id="v-about">
+    <h1>Marstek Tray</h1>
+    <div class="group about">
+      <div class="rowi"><span class="mark">!</span><span data-t="w_unofficial"></span></div>
+      <div class="rowi"><span data-t="w_readonly"></span></div>
+      <div class="rowi"><span data-t="w_privacy"></span></div>
+      <div class="rowi"><span data-t="w_pollfact"></span></div>
+      <div class="rowi"><span class="k" data-t="w_a_bug_row"></span><button class="btn" id="bugBtn" data-t="w_a_bug"></button></div>
+    </div>
     <p class="ver" id="ver"></p>
   </section>
+
+  <!-- ручной IP: один блок, ставится в «не найдено» или в «Твоя станція» -->
+  <div class="manual" id="manual">
+    <h2 data-t="w_a_ip"></h2>
+    <p class="sub" style="margin-top:4px" data-t="w_a_ip_sub"></p>
+    <div class="ipline"><input id="ip" placeholder="192.168.1.50" spellcheck="false" autocomplete="off"><button class="btn accent" id="connectBtn" data-t="connect"></button></div>
+    <div class="tip" data-h="w_port"></div>
+    <div class="msg" id="ipMsg"></div>
+    <div class="where">
+      <h2 data-t="w_where"></h2>
+      <ol><li data-h="w_where1"></li><li data-h="w_where2"></li><li data-h="w_where3"></li></ol>
+    </div>
+  </div>
 </main>
+<div class="cmd">
+  <button class="btn icon" id="cGear"><span class="ico" aria-hidden="true">&#xE713;</span></button>
+  <button class="btn" id="cBack"><span class="ico" aria-hidden="true" style="font-size:12px">&#xE72B;</span><span data-t="w_back"></span></button>
+  <button class="btn subtle" id="cAbout" data-t="w_about"></button>
+  <span class="sp"></span>
+  <span class="refmsg" id="refMsg" role="status"></span>
+  <button class="btn" id="cManual" data-t="w_a_ip"></button>
+  <button class="btn" id="cOther" data-t="w_d_other"></button>
+  <button class="btn" id="cResearch" data-t="w_change"></button>
+  <button class="btn" id="cLog" data-t="w_log"></button>
+  <button class="btn" id="cRiskBack" data-t="w_risk_back"></button>
+  <button class="btn accent" id="cRiskSet" data-t="w_risk_set" disabled></button>
+  <button class="btn accent" id="cRefresh" data-t="w_d_refresh"></button>
+  <button class="btn accent" id="cDone" data-t="w_done"></button>
+</div>
 
 <script>
+/* Рисунок станции Venus A — свой SVG 1в1 по фото настоящей Venus A (inputs/marstek-2026-12-02-vybor-A/venus-a-foto-realnoe.png):
+   один корпус спереди, по бокам скругленные стойки-колонны, под ними 4 коротких ножки (видно 2 передние);
+   сверху черная стеклянная панель с полосками GRID / BACKUP / длинная BATTERY / PV / WIFI и подписями,
+   серый шов, ниже черное стекло с надписью MARSTEK.
+   Анимация BATTERY — по словам Вани 02.12: полоса = шкала 0–100 %, до процента заряда горит ровно; разрядка — часть
+   от процента до 100 % гаснет от правого края влево до процента и снова загорается; зарядка — от процента свет бежит вправо до 100 %. Цикл 1,7 с. Иначе горит ровно, длиной = заряд.
+   stanciya({soc, status, grid, backup, solar, online, searching, labels, logo, crop, id}) -> <svg viewBox="0 0 520 270"> (crop: "8 16 504 244").
+   Геометрия для схем — stanciya.G (левый и правый край корпуса, верхняя панель, нижняя часть). */
 "use strict";
-let foundDone = false;
-let S = null, view = null, forced = null, srvView = null, foundShown = false, closeTimer = null, manualOpen = false, busyIp = false;
+function stanciya(o) {
+  const G = stanciya.G, id = o.id || "st";
+  const soc = Math.max(0, Math.min(100, o.soc || 0));
+  const f = v => (+v).toFixed(1);
+  const lab = o.labels !== false, logo = o.logo !== false;
+  const { L, R, T, S, B } = G;                    // край слева / справа, верх, шов, низ корпуса
+  const pw = 30;                                  // ширина стойки
+  // crop: коробка картинки ровно по корпусу (верх стоек … низ ножек) — чтобы выравнивать по краю станции; тень выходит наружу
+  const vb = o.crop ? "8 16 504 244" : "0 0 520 270";
+  let s = '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Venus A"' + (o.crop ? ' overflow="visible"' : "") + (o.searching ? ' class="st-searching"' : "") + '>';
+  s += '<defs>' +
+    // стойка — матовый графитовый цилиндр
+    '<linearGradient id="' + id + 'p" x1="0" x2="1"><stop offset="0" stop-color="#1c1d20"/><stop offset=".28" stop-color="#4b4d52"/><stop offset=".5" stop-color="#3a3c40"/><stop offset="1" stop-color="#1a1b1e"/></linearGradient>' +
+    '<linearGradient id="' + id + 'f" x1="0" x2="1"><stop offset="0" stop-color="#17181a"/><stop offset=".35" stop-color="#3c3e42"/><stop offset="1" stop-color="#141517"/></linearGradient>' +
+    // стекло: чуть светлее у верхней кромки
+    '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1c1f"/><stop offset=".12" stop-color="#0c0c0e"/><stop offset="1" stop-color="#060607"/></linearGradient>' +
+    '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111214"/><stop offset=".5" stop-color="#08080a"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>' +
+    '<filter id="' + id + 'l" x="-30%" y="-600%" width="160%" height="1300%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<filter id="' + id + 's" x="-20%" y="-300%" width="140%" height="700%"><feGaussianBlur stdDeviation="7"/></filter>' +
+    '</defs>';
+  // тень на полу
+  s += '<ellipse cx="' + (L + R) / 2 + '" cy="' + (B + 34) + '" rx="' + ((R - L) / 2 + 6) + '" ry="7" fill="#000" opacity=".55" filter="url(#' + id + 's)"/>';
+  // ножки под стойками
+  [L + 4, R - pw + 2].forEach(x => {
+    s += '<path d="M' + x + ' ' + B + 'h24l-1.6 28a3.2 3.2 0 0 1-3.2 3h-14.4a3.2 3.2 0 0 1-3.2-3z" fill="url(#' + id + 'f)"/>';
+  });
+  // стекло между стойками: верхняя панель и нижняя часть
+  s += '<rect x="' + (L + pw - 6) + '" y="' + T + '" width="' + (R - L - 2 * pw + 12) + '" height="' + (S - T) + '" fill="url(#' + id + 'g)"/>';
+  s += '<rect x="' + (L + pw - 6) + '" y="' + (S + 5) + '" width="' + (R - L - 2 * pw + 12) + '" height="' + (B - S - 5) + '" fill="url(#' + id + 'h)"/>';
+  s += '<rect x="' + (L + pw - 6) + '" y="' + T + '" width="' + (R - L - 2 * pw + 12) + '" height="1.6" fill="#55575c"/>';          // верхняя кромка
+  s += '<rect x="' + (L + pw - 6) + '" y="' + S + '" width="' + (R - L - 2 * pw + 12) + '" height="5" fill="#2e2f33"/>';             // серый шов
+  s += '<rect x="' + (L + pw - 6) + '" y="' + S + '" width="' + (R - L - 2 * pw + 12) + '" height="1.2" fill="#56585d"/>';
+  s += '<rect x="' + (L + pw - 6) + '" y="' + (B - 1.4) + '" width="' + (R - L - 2 * pw + 12) + '" height="1.4" fill="#26272a"/>';
+  // мягкий блик на нижнем стекле
+  s += '<polygon points="' + [(L + 120) + "," + (S + 5), (L + 240) + "," + (S + 5), (L + 200) + "," + B, (L + 80) + "," + B].join(" ") + '" fill="#fff" opacity=".025"/>';
+  // стойки (со швом на уровне шва стекла)
+  [L, R - pw].forEach(x => {
+    s += '<rect x="' + x + '" y="' + (T - 2) + '" width="' + pw + '" height="' + (B - T + 4) + '" rx="9" fill="url(#' + id + 'p)"/>';
+    s += '<rect x="' + x + '" y="' + S + '" width="' + pw + '" height="2" fill="#141517"/>';
+    s += '<rect x="' + (x + 6) + '" y="' + (T + 6) + '" width="2" height="' + (B - T - 12) + '" rx="1" fill="#fff" opacity=".06"/>';
+  });
+  // верхняя панель: черточка над BATTERY, полоски, подписи
+  const by = G.bar, bars = G.bars, Ls = ["GRID", "BACKUP", "BATTERY", "PV", "WIFI"];
+  s += '<rect x="' + (G.mid - 8) + '" y="' + (by - 11) + '" width="16" height="1.8" rx=".9" fill="#2c2d31"/>';
+  const lit = [!!o.grid, o.backup > 0, true, o.solar > 0, !!o.online];
+  bars.forEach(([x, w], i) => {
+    s += '<rect x="' + x + '" y="' + by + '" width="' + w + '" height="2.6" rx="1.3" fill="#2a2b2f"/>';
+    if (lab) s += '<text x="' + f(x + w / 2) + '" y="' + (by + 11) + '" text-anchor="middle" font-family="Segoe UI, sans-serif" text-rendering="geometricPrecision" font-size="4.6" letter-spacing=".9" fill="#6e6d71">' + Ls[i] + '</text>';
+    if (o.searching) { if (i === 4) s += '<rect class="st-wifi" x="' + x + '" y="' + by + '" width="' + w + '" height="2.6" rx="1.3" fill="#f4f6fa" filter="url(#' + id + 'l)"/>'; return; }
+    if (i === 2) {
+      // полоса = шкала 0–100 %: до процента заряда горит ровно; волна — только между процентом и 100 % (слова Вани 02.12):
+      // разрядка — горит до 100 %, гаснет от правого края влево до процента, и снова; зарядка — от процента свет бежит вправо до 100 %, и снова.
+      // SMIL по width (без CSS-transform: в Chrome он давал серую плашку вокруг свечения). Цикл 1,7 с.
+      const p = w * soc / 100, rest = w - p;
+      if (p > 0) s += '<rect x="' + x + '" y="' + by + '" width="' + f(Math.max(2.6, p)) + '" height="2.6" rx="1.3" fill="#f4f6fa" filter="url(#' + id + 'l)"/>';
+      if (rest > 1 && (o.status === "discharging" || o.status === "charging")) {
+        const r = f(rest + 1.3), dis = o.status === "discharging";
+        s += '<rect class="st-bat" x="' + f(x + p - 1.3) + '" y="' + by + '" width="' + (dis ? r : 0) + '" height="2.6" rx="1.3" fill="#f4f6fa" filter="url(#' + id + 'l)">' +
+             '<animate attributeName="width" dur="1.7s" repeatCount="indefinite" calcMode="linear" ' +
+             (dis ? 'keyTimes="0;0.05;0.91;1" values="' + r + ';' + r + ';0;0"' : 'keyTimes="0;0.09;0.95;1" values="0;0;' + r + ';' + r + '"') + '/></rect>';
+      }
+    } else if (lit[i]) {
+      s += '<rect x="' + x + '" y="' + by + '" width="' + w + '" height="2.6" rx="1.3" fill="#f4f6fa" filter="url(#' + id + 'l)"/>';
+    }
+  });
+  if (logo) s += '<text x="' + G.mid + '' + '" y="' + (B - 32) + '" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="700" font-size="15" letter-spacing="4.2" fill="#7c7b80">MARSTEK</text>';
+  s += '</svg>';
+  return s;
+}
+// пропорции сняты с фото: корпус 504×210, верхняя панель 72, нижняя часть 132, ножки ~30
+stanciya.G = { L: 8, R: 512, T: 18, S: 92, B: 228, mid: 260, bar: 54,
+  bars: [[68, 22], [111, 22], [154, 210], [385, 22], [428, 22]] };
+
+/* (копия для программы: + волна BATTERY от процента, perenos/stancii-volna.py)
+   Рисунки станций Marstek 1 в 1 по официальным фото (inputs/marstek-foto-2026-12-02/<модель>/, источники — istochniki.tsv).
+   Тот же способ, что в redizajn/A/stanciya.js: SVG строкой из JS, вид строго спереди, свои градиенты, без фото внутри.
+   Пропорции сняты с фото по сетке 5 % (рамка корпуса по пикселям). От себя ничего: что не видно на фото спереди — не рисуем.
+   FOTO.draw(key, {soc, status, grid, backup, solar, online, labels, id}) -> <svg>…</svg>;  FOTO.models — список с подписями и фото. */
+"use strict";
+const FOTO = (() => {
+  let seq = 0;
+  const f = v => (+v).toFixed(1);
+  const R = (x, y, w, h, fill, rx, extra) => '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '"' + (rx ? ' rx="' + f(rx) + '"' : "") + ' fill="' + fill + '"' + (extra || "") + '/>';
+  const T = (x, y, s, txt, fill, extra) => '<text x="' + f(x) + '" y="' + f(y) + '" font-size="' + f(s) + '" fill="' + fill + '" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" text-rendering="geometricPrecision"' + (extra || "") + '>' + txt + '</text>';
+  const LIT = "#f4f6fa", DIM = "#2a2b2f";
+
+  // общий каркас: viewBox с полями под ножки и тень, defs с id на каждый вызов
+  function wrap(W, H, label, body, o) {
+    const p = (o.id || "fs") + (++seq);
+    const defs = '<defs>' +
+      '<linearGradient id="' + p + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1e21"/><stop offset=".14" stop-color="#0d0d0f"/><stop offset="1" stop-color="#070708"/></linearGradient>' +
+      '<linearGradient id="' + p + 's" x1="0" x2="1"><stop offset="0" stop-color="#2a2b2e"/><stop offset=".18" stop-color="#7b7d82"/><stop offset=".4" stop-color="#8e9095"/><stop offset=".7" stop-color="#55575c"/><stop offset="1" stop-color="#26272a"/></linearGradient>' +
+      '<linearGradient id="' + p + 'k" x1="0" x2="1"><stop offset="0" stop-color="#1b1c1f"/><stop offset=".3" stop-color="#43454a"/><stop offset=".62" stop-color="#34363b"/><stop offset="1" stop-color="#18191c"/></linearGradient>' +
+      '<linearGradient id="' + p + 'f" x1="0" x2="1"><stop offset="0" stop-color="#111214"/><stop offset=".38" stop-color="#3b3d41"/><stop offset="1" stop-color="#101113"/></linearGradient>' +
+      '<linearGradient id="' + p + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9ca1"/><stop offset=".5" stop-color="#85878c"/><stop offset="1" stop-color="#6c6e73"/></linearGradient>' +
+      '<linearGradient id="' + p + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#626569"/><stop offset="1" stop-color="#46484c"/></linearGradient>' +
+      '<filter id="' + p + 'l" x="-30%" y="-600%" width="160%" height="1300%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<filter id="' + p + 'h" x="-20%" y="-300%" width="140%" height="700%"><feGaussianBlur stdDeviation="5"/></filter>' +
+      '</defs>';
+    const ids = { g: "url(#" + p + "g)", s: "url(#" + p + "s)", k: "url(#" + p + "k)", ft: "url(#" + p + "f)", al: "url(#" + p + "a)", gm: "url(#" + p + "m)", glow: ' filter="url(#' + p + 'l)"', blur: ' filter="url(#' + p + 'h)"' };
+    const padX = W * 0.04, padT = 4, padB = H * 0.08;
+    return '<svg viewBox="' + f(-padX) + ' ' + (-padT) + ' ' + f(W + 2 * padX) + ' ' + f(H + padT + padB) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + label + '">' + defs + body(ids) + '</svg>';
+  }
+  const shadow = (I, cx, y, rx) => '<ellipse cx="' + f(cx) + '" cy="' + f(y) + '" rx="' + f(rx) + '" ry="' + f(Math.max(3, rx * 0.03)) + '" fill="#000" opacity=".5"' + I.blur + '/>';
+  // ножка-цилиндр с сужением книзу (Venus A / D / Jupiter C Plus)
+  const leg = (I, cx, y, wt, wb, h) => '<path d="M' + f(cx - wt / 2) + ' ' + f(y) + 'h' + f(wt) + 'l' + f(-(wt - wb) / 2) + ' ' + f(h - 2) + 'q0 2 -2 2h' + f(-(wb - 4)) + 'q-2 0 -2 -2z" fill="' + I.ft + '"/>';
+  // маленькая плоская ножка (настенные / напольные коробки)
+  const pad = (x, y, w, h) => R(x, y, w, h, "#141517", 1.2);
+  // ряд индикаторов: bars [[x, w, label], ...], bi — индекс полосы BATTERY (горит на soc %), lit — какие горят
+  function leds(I, o, y, bars, bi, lit, h, ls, ly) {
+    const soc = Math.max(0, Math.min(100, o.soc == null ? 67 : o.soc));
+    let s = "";
+    bars.forEach(([x, w, lab], i) => {
+      s += R(x, y, w, h, DIM, h / 2);
+      if (i === bi) {
+        const p = w * soc / 100, rest = w - p;
+        if (p > 0) s += R(x, y, Math.max(h, p), h, LIT, h / 2, I.glow);
+        // волна от процента (Ваня 02.12): разрядка — гаснет от 100 % к %, зарядка — бежит от % к 100 %; 1,7 с
+        if (rest > 1 && o.online !== false && (o.status === "discharging" || o.status === "charging")) {
+          const r = f(rest + h / 2), dis = o.status === "discharging";
+          s += '<rect class="st-bat" x="' + f(x + p - h / 2) + '" y="' + f(y) + '" width="' + (dis ? r : 0) + '" height="' + f(h) + '" rx="' + f(h / 2) + '" fill="' + LIT + '"' + I.glow + '>' +
+               '<animate attributeName="width" dur="1.7s" repeatCount="indefinite" calcMode="linear" ' +
+               (dis ? 'keyTimes="0;0.05;0.91;1" values="' + r + ';' + r + ';0;0"' : 'keyTimes="0;0.09;0.95;1" values="0;0;' + r + ';' + r + '"') + '/></rect>';
+        }
+      }
+      else if (lit && lit[i]) s += R(x, y, w, h, LIT, h / 2, I.glow);
+      if (lab && o.labels !== false && ls) s += T(x + w / 2, y + (ly || h + ls * 1.9), ls, lab, "#c4c5c9", ' letter-spacing="' + f(ls * 0.15) + '"');
+    });
+    return s;
+  }
+  const litOf = o => ({ grid: !!o.grid, backup: (o.backup || 0) > 0, solar: (o.solar || 0) > 0, wifi: o.online !== false });
+  const logo = (x, y, s, fill, ls) => T(x, y, s, "MARSTEK", fill, ' font-weight="700" letter-spacing="' + f(ls == null ? s * 0.16 : ls) + '"');
+  // доли ширины -> координаты
+  const fx = (W, a, b, lab) => [W * a, W * (b - a), lab];
+
+  /* ---------- Venus A  (фото: venus-a/marstek-4.png, Ваня: marstek-2026-12-02-vybor-A/venus-a-foto-realnoe.png; спереди = venus-e-pro/marstek-3.png) ----------
+     корпус 504×210 (2,4 : 1), по бокам стойки на всю высоту (матовый алюминий), верхняя панель 34 %, светлый шов,
+     ряд GRID · BACKUP · BATTERY (длинная) · PV · WIFI на 17 %, черточка над BATTERY, MARSTEK на 83 %, ножки под внутренним краем стоек. */
+  function venusA(o, pro) {
+    const W = 504, H = 210, pw = 30, S = 72, l = litOf(o);
+    return wrap(W, H + 28, pro ? "Venus E Pro" : "Venus A", I => {
+      let s = shadow(I, W / 2, H + 30, W / 2);
+      s += leg(I, 26, H, 30, 20, 30) + leg(I, W - 26, H, 30, 20, 30);
+      s += R(pw - 4, 0, W - 2 * pw + 8, H, I.g);
+      s += '<polygon points="' + [pw - 4 + ",0", W * .30 + ",0", W * .50 + "," + H, pw - 4 + "," + H].join(" ") + '" fill="#fff" opacity=".055"/>';
+      s += R(pw - 4, 0, W - 2 * pw + 8, 1.6, "#55575c");
+      s += R(0, S, W, 4, "#8a8c91") + R(0, S, W, 1.2, "#b4b6ba") + R(0, S + 4, W, 1, "#1a1b1d");
+      [0, W - pw].forEach(x => {
+        s += R(x, 0, pw, S, I.s, 4) + R(x, S + 4, pw, H - S - 4, I.s, 4);
+      });
+      s += R(W / 2 - 9.5, 22.5, 19, 3.4, "#9fa1a5", 1.7) + R(W / 2 - 8, 23.3, 16, 1.8, "#e3e4e7", .9);
+      s += leds(I, o, 34, [fx(W, .125, .17, "GRID"), fx(W, .21, .255, "BACKUP"), fx(W, .30, .71, "BATTERY"), fx(W, .75, .79, "PV"), fx(W, .835, .88, "WIFI")], 2,
+        [l.grid, l.backup, 0, l.solar, l.wifi], 3.2, 6.4);
+      s += logo(W / 2, 180, 19.5, "#e6e6e9", 1.1);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus D (фото: venus-d/marstek-1.png — блок без доп. батарей) ----------
+     плоский широкий корпус 3,45 : 1, серебристые стойки 3 % по бокам, сплошное черное стекло без шва,
+     GRID · BACKUP · BATTERY · PV · WIFI на 32 %, MARSTEK на 85 %, толстые черные ножки. */
+  function venusD(o) {
+    const W = 520, H = 150, pw = 16, l = litOf(o), g = W - 2 * pw;
+    return wrap(W, H + 34, "Venus D", I => {
+      let s = shadow(I, W / 2, H + 36, W / 2);
+      s += leg(I, 22, H, 34, 30, 34) + leg(I, W - 22, H, 34, 30, 34);
+      s += R(pw - 2, 0, g + 4, H, I.g);
+      s += R(0, 0, W, 2.4, "#9a9ca1");
+      s += R(0, 0, pw, H, I.s, 3) + R(W - pw, 0, pw, H, I.s, 3);
+      const X = a => pw + g * a;
+      s += R(X(.48), 36, g * .035, 2.4, "#4c4d52", 1.2);
+      s += leds(I, o, 48, [[X(.144), g * .041, "GRID"], [X(.225), g * .04, "BACKUP"], [X(.30), g * .383, "BATTERY"], [X(.724), g * .04, "PV"], [X(.805), g * .04, "WIFI"]], 2,
+        [l.grid, l.backup, 0, l.solar, l.wifi], 3, 5);
+      s += logo(W / 2, 129, 14, "#b3b3b7", 2.2);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus E Gen 3.0 (фото: venus-e-3/marstek-1.png, marstekenergy-1.jpg) ----------
+     0,75 : 1; слева алюминиевая колонна 16 % (окошко-экран, ряд мелких подписей, ниша розетки), справа черное стекло со скругленными правыми углами;
+     WARN · GRID · BACKUP · BATTERY · CT · WIFI · BT на 13 %, шов на 27 %, MARSTEK на 91 %. */
+  function venusE3old(o) {
+    const W = 300, H = 400, c = 50, l = litOf(o), g = W - c + 4, gx = c - 4;
+    return wrap(W, H + 14, "Venus E 3.0", I => {
+      let s = shadow(I, W / 2, H + 15, W / 2);
+      s += pad(14, H - 2, 12, 15) + pad(W - 34, H - 2, 12, 15);
+      s += '<path d="M' + gx + ' 0H' + (W - 26) + 'a26 26 0 0 1 26 26V' + (H - 26) + 'a26 26 0 0 1 -26 26H' + gx + 'z" fill="' + I.g + '"/>';
+      s += '<polygon points="' + [gx + 150 + ",0", W - 30 + ",0", gx + 60 + "," + H, gx + "," + H, gx + ",300"].join(" ") + '" fill="#fff" opacity=".03"/>';
+      s += '<path d="M20 0H' + c + 'V' + H + 'H20a20 20 0 0 1 -20 -20V20A20 20 0 0 1 20 0z" fill="' + I.s + '"/>';
+      s += R(8, 34, 34, 42, "#0b0c0e", 4) + R(11, 37, 28, 36, "#141519", 2) + T(25, 58, 4.4, "MARSTEK", "#6d6e73", ' font-weight="700"');
+      s += R(9, 82, 6, 1.4, "#3a3b3f") + R(22, 82, 6, 1.4, "#3a3b3f") + R(35, 82, 6, 1.4, "#3a3b3f");
+      s += R(10, 90, 30, 48, "#0c0d0f", 4) + R(14, 95, 22, 38, "#17181b", 3);
+      s += R(gx, 108, g, 1.3, "#7e8085");
+      const X = a => gx + g * a;
+      s += R(X(.50), 44, g * .04, 1.8, "#4c4d52", .9);
+      s += leds(I, o, 50, [[X(.20), g * .026, "WARN"], [X(.255), g * .025, "GRID"], [X(.306), g * .033, "BACKUP"], [X(.365), g * .312, "BATTERY"], [X(.71), g * .019, "CT"], [X(.758), g * .019, "WIFI"], [X(.806), g * .02, "BT"]], 3,
+        [0, l.grid, l.backup, 0, 0, l.wifi, 0], 2, 3.2);
+      s += logo(X(.52), 366, 11, "#b9b9bd", 1.6);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus C / Venus E Gen 2 (фото: venus-c-e/big-18_….jpg, gen2-na-stene.jpg — marstekenergy.com/pages/venus-c-e) ----------
+     0,76 : 1, матовая черная коробка с узкими темными боками, 3 + BATTERY + 3 индикатора на 12 % (первый — красный WARN),
+     тонкий шов на 24 %, маленький MARSTEK на 90 %, снизу колесики-опоры. */
+  function venusCE(o) {
+    const W = 260, H = 342, l = litOf(o);
+    return wrap(W, H + 22, "Venus C / E (Gen 2)", I => {
+      let s = shadow(I, W / 2, H + 22, W / 2);
+      [[22], [W - 40]].forEach(([x]) => { s += R(x + 4, H, 10, 8, "#1b1c1e") + '<circle cx="' + (x + 9) + '" cy="' + (H + 14) + '" r="7" fill="#0f1011"/><circle cx="' + (x + 9) + '" cy="' + (H + 14) + '" r="3" fill="#2a2b2e"/>'; });
+      s += R(0, 0, W, H, "#1a1b1e", 4) + R(5, 0, W - 10, H, "#111214", 3);
+      s += R(5, 82, W - 10, 1.2, "#5f6166");
+      const X = a => 5 + (W - 10) * a, g = W - 10;
+      s += R(X(.495), 36, g * .05, 1.6, "#4c4d52", .8);
+      s += leds(I, o, 42, [[X(.255), g * .03, "WARN"], [X(.30), g * .03, "GRID"], [X(.345), g * .035, "BACKUP"], [X(.40), g * .26, "BATTERY"], [X(.69), g * .025, "CT"], [X(.735), g * .025, "WIFI"], [X(.78), g * .025, "BT"]], 3,
+        [0, l.grid, l.backup, 0, 0, l.wifi, 0], 2, 3);
+      s += R(X(.255), 42, g * .03, 2, "#c8473f", 1, I.glow);
+      s += logo(W / 2, 309, 8, "#a6a6aa", 1.6);
+      return s;
+    }, o);
+  }
+
+  // экран с цифрами Venus E 4.0 / E Max: «−8.88  100.  8.88»
+  const segs = (cx, y, k) => T(cx - 52 * k, y, 7 * k, "−8.88", "#cfd0d4", ' font-weight="300"') + T(cx, y + 2 * k, 15 * k, "100.", "#e8e9ec", ' font-weight="300" letter-spacing="' + f(k) + '"') +
+    T(cx + 52 * k, y, 7 * k, "8.88", "#cfd0d4", ' font-weight="300"') + R(cx - 28 * k, y - 11 * k, 1.2 * k, 3 * k, "#9c9da1") + R(cx + 27 * k, y - 11 * k, 1.2 * k, 3 * k, "#9c9da1");
+
+  /* ---------- Venus E 4.0 (фото: venus-e-4/marstekenergy-4.jpg, -1.jpg) ----------
+     0,72 : 1, стекло во весь перед со скруглением ~6 %, экран-цифры на 17 %, шов на 30 %, диагональный блик (правый верх светлее), MARSTEK ярко на 88 %. */
+  function venusE4(o) {
+    const W = 260, H = 362;
+    return wrap(W, H + 8, "Venus E 4.0", I => {
+      let s = shadow(I, W / 2, H + 8, W / 2);
+      s += pad(26, H - 2, 26, 7) + pad(W - 52, H - 2, 26, 7);
+      s += R(0, 0, W, H, "#55575c", 16) + R(1.5, 1.5, W - 3, H - 3, I.g, 15);
+      s += '<path d="M8 1.5H' + (W - 16) + 'a14.5 14.5 0 0 1 14.5 14.5V' + (H - 1.5) + 'H' + f(W * .86) + 'z" fill="#fff" opacity=".07"/>';
+      s += R(1.5, 110, W - 3, 1.2, "#7a7c81");
+      s += segs(W * .52, 64, 1.05);
+      s += logo(W * .52, 320, 12, "#e4e4e7", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus E Max (фото: venus-e-max/marstekenergy-4.jpg) ----------
+     0,57 : 1, стекло скругление ~8 %, экран-цифры на 14 %, шов на 24 %, диагональный блик (левый верх светлее), MARSTEK на 90 %. */
+  function venusEMax(o) {
+    const W = 240, H = 418;
+    return wrap(W, H + 6, "Venus E Max", I => {
+      let s = shadow(I, W / 2, H + 6, W / 2);
+      s += pad(30, H - 2, 18, 6) + pad(W - 48, H - 2, 18, 6);
+      s += R(0, 0, W, H, "#45474b", 20) + R(1.5, 1.5, W - 3, H - 3, I.g, 19);
+      s += '<path d="M20 1.5H' + f(W * .88) + 'L' + f(W * .30) + ' ' + (H - 1.5) + 'H20a18.5 18.5 0 0 1 -18.5 -18.5V20A18.5 18.5 0 0 1 20 1.5z" fill="#fff" opacity=".07"/>';
+      s += R(1.5, 100, W - 3, 1.2, "#76787d");
+      s += segs(W / 2, 61, 1);
+      s += logo(W / 2, 377, 11, "#bcbcc0", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus E Mini (фото: venus-e-mini/marstekenergy-2.jpg, marstek-2.png) ----------
+     0,63 : 1, стекло со скруглением ~9 %, справа выглядывает алюминиевый бок, 3 + BATTERY + 3 на 12 %, шов на 25 %,
+     сильный диагональный блик слева, MARSTEK серым на 87 %. */
+  function venusEMini(o) {
+    const W = 240, H = 380, l = litOf(o), g = W - 8;
+    return wrap(W, H + 7, "Venus E Mini", I => {
+      let s = shadow(I, W / 2, H + 7, W / 2);
+      s += pad(30, H - 2, 14, 7) + pad(W - 46, H - 2, 14, 7);
+      s += R(0, 0, W, H, I.s, 24) + R(0, 0, g, H, I.g, 22);
+      s += '<path d="M22 0H' + f(g * .92) + 'L' + f(g * .16) + ' ' + H + 'H22a22 22 0 0 1 -22 -22V22A22 22 0 0 1 22 0z" fill="#fff" opacity=".075"/>';
+      s += R(0, 94, g, 1.2, "#7a7c81");
+      const X = a => g * a;
+      s += leds(I, o, 45, [[X(.17), g * .04, "WARN"], [X(.24), g * .035, "GRID"], [X(.305), g * .045, "BACKUP"], [X(.38), g * .21, "BATTERY"], [X(.62), g * .035, "CT"], [X(.69), g * .03, "WIFI"], [X(.77), g * .03, "BT"]], 3,
+        [0, l.grid, l.backup, 0, 0, l.wifi, 0], 2, 3.2);
+      s += logo(X(.51), 330, 10, "#6f6f74", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus E Pro: спереди как Venus A (фото venus-e-pro/marstek-3.png) — ребра радиатора только на крышке, спереди не видны ---------- */
+  const venusEPro = o => venusA(o, true);
+
+  /* ---------- Venus G (фото: venus-g/marstekenergy-3.jpg, -2.jpg — блок + 2 батареи) ----------
+     0,67 : 1, глянцевое черное стекло, темная стойка по левому краю, швы на 28 % и 64 %, ряд 3 + BATTERY + 3 на 8 %, MARSTEK на модулях 2 и 3. */
+  function venusG(o) {
+    const W = 266, H = 390, l = litOf(o);
+    return wrap(W, H + 10, "Venus G", I => {
+      let s = shadow(I, W / 2, H + 10, W / 2);
+      [12, 60, W - 70, W - 22].forEach(x => { s += pad(x, H - 2, 10, 11); });
+      s += R(0, 0, W, H, I.g, 2);
+      s += '<path d="M14 0H' + f(W * .62) + 'L' + f(W * .30) + ' ' + H + 'H14z" fill="#fff" opacity=".06"/>';
+      s += R(0, 0, 13, H, I.k, 2);
+      s += R(13, 109, W - 13, 1.4, "#3c3e42") + R(13, 250, W - 13, 1.4, "#3c3e42");
+      const X = a => W * a;
+      s += leds(I, o, 31, [[X(.20), W * .03, ""], [X(.25), W * .03, ""], [X(.31), W * .03, ""], [X(.36), W * .28, ""], [X(.66), W * .03, ""], [X(.71), W * .03, ""], [X(.76), W * .03, ""]], 3,
+        [l.grid, l.backup, 0, 0, l.solar, l.wifi, 0], 1.8, 0);
+      s += logo(W / 2, 231, 8, "#b0b0b4", 1.2) + logo(W / 2, 367, 8, "#b0b0b4", 1.2);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus X (фото: venus-x/marstekenergy-1.jpg) ----------
+     высокая, ~0,39 : 1; слева алюминиевая колонна (видна передняя кромка с отверстием), стекло со скруглением справа ~14 %,
+     4 + BATTERY + 4 на 12 %, шов на 23 %, MARSTEK серым на 82 %, снизу 3 ножки. */
+  function venusXold(o) {
+    const W = 160, H = 412, c = 22, l = litOf(o), g = W - c;
+    return wrap(W, H + 10, "Venus X", I => {
+      let s = shadow(I, W / 2, H + 10, W / 2);
+      [10, W * .52, W - 22].forEach(x => { s += pad(x, H - 2, 10, 11); });
+      s += '<path d="M' + c + ' 0H' + (W - 22) + 'a22 22 0 0 1 22 22V' + (H - 22) + 'a22 22 0 0 1 -22 22H' + c + 'z" fill="' + I.g + '"/>';
+      s += '<path d="M12 0H' + c + 'V' + H + 'H12a12 12 0 0 1 -12 -12V12A12 12 0 0 1 12 0z" fill="' + I.s + '"/>';
+      s += '<circle cx="11" cy="26" r="3.2" fill="#1a1b1e"/>';
+      s += R(c, 95, g, 1.2, "#7a7c81");
+      const X = a => c + g * a, b = [];
+      [.18, .24, .30, .36].forEach(a => b.push([X(a), g * .035, ""]));
+      b.push([X(.42), g * .18, ""]);
+      [.63, .69, .75, .81].forEach(a => b.push([X(a), g * .035, ""]));
+      s += leds(I, o, 48, b, 4, [0, l.grid, l.backup, 0, 0, l.solar, l.wifi, 0, 0], 1.6, 0);
+      s += logo(X(.55), 341, 7, "#8f8f94", 1);
+      return s;
+    }, o);
+  }
+
+
+  /* ---------- Venus E Gen 3.0 — строго спереди (Ваня 02.12: «не правильно ты на лицо вывел бок») ----------
+     серебристая колонна с окошком и розеткой — это БОКОВАЯ стенка (фото сняты в 3/4), на лице ее нет.
+     Лицо = черное стекло 480 × 624 мм (габарит marstek.de / инструкция: 480 × 153 × 624), правые углы скруглены сильнее,
+     слева тонкая серебристая кромка; WARN · GRID · BACKUP · BATTERY · CT · WIFI · BT на 13 %, шов на 27 %, MARSTEK на 91 %, 2 ножки. */
+  function venusE3(o) {
+    const W = 300, H = 390, l = litOf(o);
+    return wrap(W, H + 14, "Venus E 3.0", I => {
+      let s = shadow(I, W / 2, H + 15, W / 2);
+      s += pad(18, H - 2, 12, 15) + pad(W - 30, H - 2, 12, 15);
+      s += R(0, 0, W - 10, H, I.s, 12);
+      s += '<path d="M14 0H' + (W - 28) + 'a28 28 0 0 1 28 28V' + (H - 28) + 'a28 28 0 0 1 -28 28H14a10 10 0 0 1 -10 -10V10A10 10 0 0 1 14 0z" fill="' + I.g + '"/>';
+      s += '<path d="M' + (W * .42) + ' 0H' + (W - 40) + 'L' + (W * .30) + ' ' + H + 'H14a10 10 0 0 1 -10 -10V' + (H * .72) + 'z" fill="#fff" opacity=".03"/>';
+      const g = W - 4, X = a => 4 + g * a;
+      s += R(4, H * .27, g, 1.3, "#7e8085");
+      s += R(X(.50), 44, g * .04, 1.8, "#4c4d52", .9);
+      s += leds(I, o, 50, [[X(.20), g * .026, "WARN"], [X(.255), g * .025, "GRID"], [X(.306), g * .033, "BACKUP"], [X(.365), g * .312, "BATTERY"], [X(.71), g * .019, "CT"], [X(.758), g * .019, "WIFI"], [X(.806), g * .02, "BT"]], 3,
+        [0, l.grid, l.backup, 0, 0, l.wifi, 0], 2.2, 3.6);
+      s += logo(X(.52), H * .91, 12, "#d2d2d6", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Venus X — строго спереди (Ваня 02.12: «не попал») ----------
+     серебро с разъемами — боковая стенка. Лицо = черное стекло, все углы скруглены (фото venus-x/marstekenergy-5.jpg почти анфас),
+     500 × 1127 мм (габарит из сравнения balkonstrom.com, на сайте Marstek размера нет; фото анфас дает 0,42 — сходится);
+     4 + BATTERY + 4 на 10 %, шов на 20 %, MARSTEK на 91 %, тонкая серебристая кромка слева. */
+  function venusX(o) {
+    const W = 170, H = 383, l = litOf(o);
+    return wrap(W, H + 10, "Venus X", I => {
+      let s = shadow(I, W / 2, H + 10, W / 2);
+      s += pad(14, H - 2, 12, 11) + pad(W - 26, H - 2, 12, 11);
+      s += R(0, 2, W - 8, H - 2, I.s, 16);
+      s += R(3, 0, W - 3, H, I.g, 18);
+      s += '<path d="M' + (W * .40) + ' 0H' + (W * .78) + 'L' + (W * .36) + ' ' + H + 'H21a18 18 0 0 1 -18 -18V' + (H * .62) + 'z" fill="#fff" opacity=".03"/>';
+      const g = W - 3, X = a => 3 + g * a, b = [];
+      s += R(3, H * .20, g, 1.2, "#7a7c81");
+      [.18, .235, .29, .345].forEach(a => b.push([X(a), g * .035, ""]));
+      b.push([X(.40), g * .20, ""]);
+      [.635, .69, .745, .80].forEach(a => b.push([X(a), g * .035, ""]));
+      s += R(X(.485), H * .10 - 5, g * .03, 1.4, "#4c4d52", .7);
+      s += leds(I, o, H * .10, b, 4, [0, l.grid, l.backup, 0, 0, l.solar, l.wifi, 0, 0], 1.8, 0);
+      s += logo(X(.5), H * .91, 8, "#b4b4b8", 1);
+      return s;
+    }, o);
+  }
+
+  /* ---------- V6000 (фото: v6000/marstekenergy-2.jpg) ----------
+     0,44 : 1, черный прямоугольник почти без скруглений, маленький экран на 5–9 % (круг 100 % и 4 значения), MARSTEK на 86 %, серебристые винтовые опоры. */
+  function v6000(o) {
+    const W = 200, H = 438;
+    return wrap(W, H + 14, "V6000", I => {
+      let s = shadow(I, W / 2, H + 14, W / 2);
+      [6, W - 18].forEach(x => { s += R(x + 4, H, 4, 8, "#9a9ca1") + R(x, H + 8, 12, 4, "#b8babe", 1.5); });
+      s += R(0, 0, W, H, "#121315", 2) + R(0, 0, W, H, I.g, 2, ' opacity=".6"');
+      s += R(64, 20, 72, 22, "#0a0a0b", 2) + R(66, 22, 68, 18, "#101113", 1.5);
+      s += '<circle cx="100" cy="31" r="7" fill="none" stroke="#d8d9dc" stroke-width=".8"/>' + T(100, 32.8, 4.6, "100", "#e8e9ec");
+      [[70, 26], [70, 34], [113, 26], [113, 34]].forEach(([x, y]) => { s += R(x, y, 16, 4, "#3a3b3f", .8) + R(x + 1, y + 1, 9, 2, "#c9cacd", .5); });
+      s += T(76, 18, 3, "MARSTEK", "#a0a0a4", ' font-weight="700"');
+      s += logo(100, 377, 9, "#cfcfd3", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- MARS I SE (фото: mars-i-se/marstekenergy-2.jpg) ----------
+     0,47 : 1, скругленный черный корпус (верх ~12 %), 5 точек + BATTERY + 5 точек на 6 %, шов на 11 %, светлая полоса блика слева, MARSTEK на 89 %. */
+  function marsSE(o) {
+    const W = 210, H = 450, l = litOf(o);
+    return wrap(W, H + 12, "MARS I SE", I => {
+      let s = shadow(I, W / 2, H + 12, W / 2);
+      s += pad(W * .17, H - 4, 16, 16) + pad(W * .78, H - 4, 16, 16);
+      s += R(W - 2, H * .4, 4, 12, "#202124", 1.5);
+      s += R(0, 0, W, H, I.g, 26);
+      s += '<path d="M26 0H' + f(W * .48) + 'L' + f(W * .52) + ' ' + H + 'H24a24 24 0 0 1 -24 -24V26A26 26 0 0 1 26 0z" fill="#fff" opacity=".06"/>';
+      s += R(0, 47, W, 1.1, "#76787d");
+      const b = [];
+      [.17, .21, .25, .29, .33].forEach(a => b.push([W * a, 3, ""]));
+      b.push([W * .38, W * .2, ""]);
+      [.62, .66, .70, .74, .78].forEach(a => b.push([W * a, 3, ""]));
+      s += leds(I, o, 25, b, 5, [0, l.grid, l.backup, 0, 0, 0, l.solar, l.wifi, 0, 0, 0], 1.4, 0);
+      s += logo(W / 2, 402, 8, "#b6b6ba", 1.2);
+      return s;
+    }, o);
+  }
+
+  /* ---------- MARS I PLUS (фото: mars-i-plus/marstekenergy-1.jpg) ----------
+     0,5 : 1, черный прямоугольник, экран 40 % ширины на 5–17 %, MARSTEK на 31 %, швы на 38 % и 68 %, «5120» на модулях батарей. */
+  function marsPlus(o) {
+    const W = 200, H = 402;
+    return wrap(W, H + 8, "MARS I PLUS", I => {
+      let s = shadow(I, W / 2, H + 8, W / 2);
+      s += pad(10, H - 2, 8, 9) + pad(W - 18, H - 2, 8, 9);
+      s += R(W - 1, 10, 4, 12, "#1c1d20", 1);
+      s += R(0, 0, W, H, I.g, 1.5);
+      s += '<path d="M0 0H' + f(W * .58) + 'L' + f(W * .45) + ' ' + H + 'H0z" fill="#fff" opacity=".04"/>';
+      s += R(60, 20, 80, 48, "#2a2b2e", 2) + R(62, 22, 76, 44, "#08090a", 1.5);
+      s += '<circle cx="100" cy="40" r="9" fill="none" stroke="#3aa9d6" stroke-width="1.2"/>' + T(100, 42, 5, "11.25", "#d8d9dc");
+      [[66, 27], [66, 37], [66, 47], [118, 27], [118, 37], [118, 47]].forEach(([x, y]) => { s += R(x, y, 15, 5, "#1b1c1f", .8) + R(x + 1, y + 1.5, 9, 2, "#9fa1a5", .5); });
+      s += R(66, 57, 68, 5, "#16171a", .8);
+      s += logo(100, 129, 9.5, "#d4d4d8", 1.6);
+      s += R(0, 154, W, 1.1, "#2c2d31") + R(0, 274, W, 1.1, "#2c2d31");
+      s += T(100, 254, 12, "5120", "#b8b9bc", ' font-weight="300"') + T(100, 380, 12, "5120", "#b8b9bc", ' font-weight="300"');
+      return s;
+    }, o);
+  }
+
+  /* ---------- Saturn B2500-D (фото: b2500-d/marstek-1.png, marstekenergy-1.jpg) ----------
+     0,69 : 1, серый корпус-«капсула» со скруглением ~20 %, внутри темная панель с вертикальной решеткой,
+     по центру шов с зеленой полоской (26–48 % высоты), серая табличка MARSTEK на 72 %, светлая нижняя кромка. */
+  function b2500(o) {
+    const W = 240, H = 350;
+    return wrap(W, H + 6, "Saturn B2500-D", I => {
+      let s = shadow(I, W / 2, H + 6, W / 2);
+      s += pad(40, H - 2, 18, 6) + pad(W - 58, H - 2, 18, 6);
+      s += R(0, 0, W, H, I.gm, 46);
+      s += R(13, 15, W - 26, H - 30, "#26282b", 36);
+      let gr = "";
+      for (let x = 30; x < W - 30; x += 4.4) gr += R(x, 30, 1.6, H - 72, "#17181a");
+      s += '<g opacity=".95">' + gr + '</g>';
+      s += R(W / 2 - 1.2, 22, 2.4, H - 48, "#3d3f43", 1.2);
+      s += R(W / 2 - 1.6, H * .26, 3.2, H * .22, "#3ddc84", 1.6, I.glow);
+      s += R(26, H - 44, W - 52, 14, "#6b6d72", 7) + R(26, H - 44, W - 52, 2, "#8a8c90", 1);
+      s += R(W / 2 - 22, H * .70, 44, 11, "#6a6c70", 1.5) + T(W / 2, H * .70 + 8, 6.4, "MARSTEK", "#3b3c40", ' font-weight="700" letter-spacing=".6"');
+      return s;
+    }, o);
+  }
+
+  /* ---------- Jupiter C Plus (фото: jupiter-c-plus/marstek-5.png) ----------
+     1,86 : 1, серый алюминиевый корпус, по центру сенсорный экран в темной рамке (24–80 % высоты), белый MARSTEK внизу, 4 черные ножки. */
+  function jupiterCPlus(o) {
+    const W = 410, H = 220;
+    return wrap(W, H + 34, "Jupiter C Plus", I => {
+      let s = shadow(I, W / 2, H + 36, W / 2);
+      s += leg(I, 14, H, 18, 13, 34) + leg(I, W - 14, H, 18, 13, 34);
+      s += R(0, 0, W, H, I.al, 6) + R(0, 0, W, 2, "#b3b5b9", 1);
+      s += R(W * .43, H * .24, W * .14, H * .56, "#3b3d41", 7) + R(W * .43 + 6, H * .24 + 8, W * .14 - 12, H * .56 - 16, "#07080a", 3);
+      const sx = W * .43 + 9, sw = W * .14 - 18;
+      s += T(W / 2, H * .24 + 17, 4.4, "MARSTEK", "#e2e3e6", ' font-weight="700"');
+      [0, 1, 2, 3].forEach(i => { s += R(sx, H * .24 + 22 + i * 18, sw, 14, "#14161a", 1.5) + R(sx + sw - 16, H * .24 + 27 + i * 18, 13, 3, "#3ab7d8", 1); });
+      s += '<circle cx="' + f(sx + sw - 10) + '" cy="' + f(H * .24 + 100) + '" r="7" fill="none" stroke="#3ab7d8" stroke-width="1.4"/>';
+      s += logo(W / 2, H * .94, 14, "#f2f2f4", 2);
+      return s;
+    }, o);
+  }
+
+  /* ---------- Jupiter C / E (фото: jupiter-c-e/marstekenergy-1.jpg) ----------
+     0,55 : 1, графитовый корпус; левая полоса 28 %: сенсорный экран сверху (2–33 %) и перфорация ниже; справа черная панель с MARSTEK вертикально у правого края. */
+  function jupiterCE(o) {
+    const W = 200, H = 360, c = 56;
+    return wrap(W, H + 6, "Jupiter C / E", I => {
+      let s = shadow(I, W / 2, H + 6, W / 2);
+      s += pad(14, H - 2, 14, 6) + pad(W - 28, H - 2, 14, 6);
+      s += R(0, 0, W, H, "#2c2d31", 10);
+      s += R(c, 0, W - c - 6, H, "#111214", 2);
+      s += R(5, 7, c - 10, 112, "#050607", 3) + T(c / 2, 18, 3.6, "MARSTEK", "#d0d1d4", ' font-weight="700"');
+      [0, 1, 2, 3, 4].forEach(i => { s += R(9, 24 + i * 18, c - 18, 13, "#121417", 1.5) + R(c - 22, 29 + i * 18, 11, 2.6, "#38b6d6", 1); });
+      let dots = "";
+      for (let y = 132; y < H - 12; y += 5) for (let x = 9; x < c - 6; x += 5) dots += '<circle cx="' + (x + ((y / 5) % 2 ? 2.5 : 0)) + '" cy="' + y + '" r="1.1" fill="#141517"/>';
+      s += dots;
+      s += T(W - 22, H * .78, 7, "MARSTEK", "#5e5f63", ' letter-spacing="3" transform="rotate(90 ' + f(W - 22) + ' ' + f(H * .78) + ')"');
+      return s;
+    }, o);
+  }
+
+  /* ---------- V500 (фото: v500/marstekenergy-1.jpg, -2.jpg) ----------
+     0,6 : 1, темный корпус со скруглением ~11 %, AC IN · AC OUT · BATTERY · WARN · PV · WIFI/BT на 13 %, шов на 24 %,
+     диагональ: правый нижний треугольник — глянец, левый верх матовый; MARSTEK серым на 87 %. */
+  function v500(o) {
+    const W = 230, H = 384, l = litOf(o);
+    return wrap(W, H + 6, "V500", I => {
+      let s = shadow(I, W / 2, H + 6, W / 2);
+      s += pad(30, H - 2, 16, 6) + pad(W - 46, H - 2, 16, 6);
+      s += R(0, 0, W, H, "#2a2b2e", 26);
+      s += '<path d="M' + W + ' ' + f(H * .2) + 'V' + (H - 26) + 'a26 26 0 0 1 -26 26H' + f(W * .30) + 'z" fill="#0c0c0e"/>';
+      s += R(0, 92, W, 1.2, "#6e7075");
+      const X = a => W * a;
+      s += leds(I, o, 48, [[X(.24), W * .06, "AC IN"], [X(.33), W * .06, "AC OUT"], [X(.42), W * .2, "BATTERY"], [X(.65), W * .04, "WARN"], [X(.72), W * .04, "PV"], [X(.79), W * .05, "WIFI/BT"]], 2,
+        [l.grid, l.backup, 0, 0, l.solar, l.wifi], 2, 3);
+      s += logo(X(.58), 337, 10, "#6d6d72", 1.4);
+      return s;
+    }, o);
+  }
+
+  /* ---------- M5000 (фото: m5000/marstekenergy-3.jpg, -1.png — тележка с колесами на фото отдельная, не рисую) ----------
+     ~1 : 1, графитовая рама, белая передняя крышка, экран сверху по центру, вертикальная ручка-защелка слева. */
+  function m5000(o) {
+    const W = 300, H = 300;
+    return wrap(W, H + 6, "M5000", I => {
+      let s = shadow(I, W / 2, H + 6, W / 2);
+      s += R(0, 0, W, H, "#2c2d31", 12);
+      s += R(14, 14, W - 28, H - 28, "#f4f4f5", 10) + R(14, 14, W - 28, H - 28, "none", 10, ' stroke="#d4d5d8" stroke-width="1.2"');
+      s += R(W * .44, 30, W * .26, 34, "#1b1c1f", 3) + R(W * .44 + 3, 33, W * .26 - 6, 28, "#0a0b0c", 2);
+      s += '<circle cx="' + f(W * .62) + '" cy="47" r="7" fill="none" stroke="#e05a3a" stroke-width="1.3"/>';
+      s += R(W * .2, 130, 12, 46, "#c9cacd", 5) + R(W * .2 + 3, 134, 6, 38, "#e9eaec", 3);
+      return s;
+    }, o);
+  }
+
+  const models = [
+    { key: "venus-a", name: "Venus A", draw: venusA, group: 1, src: "marstek.de/products/marstek-venus-a", fotos: ["venus-a/marstek-4.png", "../marstek-2026-12-02-vybor-A/venus-a-foto-realnoe.png", "venus-a/marstek-5.png"], cur: true },
+    { key: "venus-e-pro", name: "Venus E Pro", draw: venusEPro, group: 1, src: "marstek.de/products/marstek-venus-e-pro · marstekenergy.com/products/venus-e-pro", fotos: ["venus-e-pro/marstek-3.png", "venus-e-pro/marstek-1.png", "venus-e-pro/marstekenergy-2.jpg"], note: "Спереди один в один с Venus A (ребра радиатора — только на крышке). Отличить по рисунку нельзя — только по подписи." },
+    { key: "venus-d", name: "Venus D", draw: venusD, group: 1, src: "marstek.de/products/marstek-venus-d · marstekenergy.com/products/marstek-venus-d", fotos: ["venus-d/marstek-1.png", "venus-d/marstek-3.png", "venus-d/marstekenergy-4.webp"], note: "Нарисован сам блок; с доп. батареями снизу добавляются черные модули (фото 2–3)." },
+    { key: "venus-e-3", name: "Venus E Gen 3.0", draw: venusE3, was: venusE3old, group: 1, src: "marstekenergy.com/products/marstek-venus-e-gen-3 · marstek.de/products/venus-e-3", fotos: ["venus-e-3/marstek-1.png", "venus-e-3/marstekenergy-1.jpg", "venus-e-3/marstekenergy-2.jpg"], note: "Перерисовано 02.12: серебристая колонна с окошком и розеткой — боковая стенка (фото в 3/4), на лице ее нет. Лицо 480 × 624 мм (marstek.de). В «было» колонна стояла на лице — неверно." },
+    { key: "venus-c-e", name: "Venus C / Venus E (Gen 2)", draw: venusCE, group: 1, src: "marstekenergy.com/pages/venus-c-e", fotos: ["venus-c-e/big-18_6bf079f0-a944-465b-92cd-6bc95b9115dc.jpg", "venus-c-e/gen2-na-stene.jpg", "venus-c-e/big-17_d3aa1f4b-7ab1-4c42-984d-85227921aa7b.jpg"], note: "Venus C и Venus E Gen 2 выглядят одинаково (C меньше: 450×550 мм против 520×640). В магазине их уже нет — фото со страницы-описания." },
+    { key: "venus-e-4", name: "Venus E 4.0", draw: venusE4, group: 1, src: "marstekenergy.com/products/marstek-venus-e-4-0", fotos: ["venus-e-4/marstekenergy-4.jpg", "venus-e-4/marstekenergy-1.jpg", "venus-e-4/marstekenergy-6.jpg"] },
+    { key: "venus-e-mini", name: "Venus E Mini", draw: venusEMini, group: 1, src: "marstekenergy.com/products/marstek-venus-e-mini · marstek.de/products/marstek-venus-e-mini", fotos: ["venus-e-mini/marstekenergy-2.jpg", "venus-e-mini/marstek-2.png", "venus-e-mini/marstekenergy-5.jpg"] },
+    { key: "venus-e-max", name: "Venus E Max", draw: venusEMax, group: 1, src: "marstekenergy.com/products/marstek-venus-max", fotos: ["venus-e-max/marstekenergy-4.jpg", "venus-e-max/marstekenergy-1.jpg", "venus-e-max/marstekenergy-6.jpg"] },
+    { key: "venus-g", name: "Venus G", draw: venusG, group: 2, src: "marstekenergy.com/products/marstek-venus-g", fotos: ["venus-g/marstekenergy-3.jpg", "venus-g/marstekenergy-2.jpg", "venus-g/marstekenergy-1.jpg"], note: "Подписи под индикаторами на фото не читаются — нарисованы без подписей." },
+    { key: "venus-x", name: "Venus X", draw: venusX, was: venusXold, group: 2, src: "marstekenergy.com/products/marstek-venus-x", fotos: ["venus-x/marstekenergy-5.jpg", "venus-x/marstekenergy-1.jpg", "venus-x/marstekenergy-4.jpg"], note: "Перерисовано 02.12 по фото почти анфас (на стене): серебро с разъемами — боковая стенка. Пропорции 500 × 1127 мм — габарит из сравнения balkonstrom.com (на сайте Marstek нет), фото анфас дает 0,42 — сходится. Ножек на этом фото не видно, взял с фото 2." },
+    { key: "v6000", name: "V6000", draw: v6000, group: 2, src: "marstekenergy.com/products/marstek-v6000", fotos: ["v6000/marstekenergy-2.jpg", "v6000/marstekenergy-1.jpg", "v6000/marstekenergy-6.jpg"] },
+    { key: "mars-i-se", name: "MARS I SE", draw: marsSE, group: 2, src: "marstekenergy.com/products/marstek-mars-i-se", fotos: ["mars-i-se/marstekenergy-2.jpg", "mars-i-se/marstekenergy-1.jpg", "mars-i-se/marstekenergy-3.jpg"] },
+    { key: "mars-i-plus", name: "MARS I PLUS", draw: marsPlus, group: 2, src: "marstekenergy.com/products/marstek-mars-i-plus-single-phase", fotos: ["mars-i-plus/marstekenergy-1.jpg", "mars-i-plus/marstekenergy-2.jpg", "mars-i-plus/marstekenergy-4.jpg"] },
+    { key: "b2500-d", name: "Saturn B2500-D", draw: b2500, group: 2, src: "marstekenergy.com/products/marstek-b2500-micro-energy-storage-system · marstek.de/products/saturn-b2500-d", fotos: ["b2500-d/marstek-1.png", "b2500-d/marstekenergy-1.jpg", "b2500-d/marstek-3.png"] },
+    { key: "jupiter-c-plus", name: "Jupiter C Plus", draw: jupiterCPlus, group: 2, src: "marstekenergy.com/products/marstek-jupiter-c-plus-all-in-one · marstek.de/products/jupiter-c-plus", fotos: ["jupiter-c-plus/marstek-5.png", "jupiter-c-plus/marstek-6.png", "jupiter-c-plus/marstekenergy-6.jpg"] },
+    { key: "jupiter-c-e", name: "Jupiter C / E", draw: jupiterCE, group: 2, src: "marstekenergy.com/products/marstek-jupiter-all-in-one-balcony-energy-storage-system", fotos: ["jupiter-c-e/marstekenergy-1.jpg", "jupiter-c-e/marstekenergy-2.jpg", "jupiter-c-e/marstekenergy-4.jpg"], note: "Строго спереди фото нет — ширина передней стенки прикинута по фото под углом." },
+    { key: "v500", name: "Solar Generator V500", draw: v500, group: 3, src: "marstekenergy.com/products/marstek-solar-generator-v500", fotos: ["v500/marstekenergy-1.jpg", "v500/marstekenergy-2.jpg", "v500/marstekenergy-5.jpg"] },
+    { key: "m5000", name: "Solar Generator M5000", draw: m5000, group: 3, src: "marstekenergy.com/products/m5000", fotos: ["m5000/marstekenergy-3.jpg", "m5000/marstekenergy-1.png", "m5000/marstekenergy-6.jpg"], note: "Рисую саму станцию без тележки с колесами. Строго спереди фото нет — самый неточный рисунок из всех." },
+  ];
+  const byKey = {};
+  models.forEach(m => byKey[m.key] = m);
+  const st0 = o => Object.assign({ soc: 67, status: "discharging", backup: 218, grid: 0, solar: 0, online: true }, o || {});
+  return { models, was: (key, o) => byKey[key].was(st0(o)), draw: (key, o) => byKey[key].draw(Object.assign({ soc: 67, status: "discharging", backup: 218, grid: 0, solar: 0, online: true }, o || {})) };
+})();
+
+</script>
+<script>
+"use strict";
+let foundDone = false, hashDone = false;
+let S = null, view = null, forced = null, backTo = null, srvView = null, srvSeq = null, foundShown = false, closeTimer = null, busyIp = false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// texts come from the app; <code>…</code> inside data-h texts is the only markup allowed
+// texts come from the app; <code>…</code> and <b>…</b> inside data-h texts are the only markup allowed
 const T = k => (S && S.t && S.t[k]) || "";
 const H = k => esc(T(k)).replace(/&lt;code&gt;(.*?)&lt;\/code&gt;/g, "<code>$1</code>").replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/g, "<b>$1</b>");
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -329,62 +939,89 @@ function texts() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll("[data-t]").forEach(e => { e.textContent = T(e.dataset.t); });
   document.querySelectorAll("[data-h]").forEach(e => { e.innerHTML = H(e.dataset.h); });
-  $("unofficial").textContent = T("w_unoff_chip");
-  $("aboutBtn").title = T("w_about");
+  $("cGear").title = T("w_a_settings"); $("cGear").setAttribute("aria-label", T("w_a_settings"));
   const sel = $("lang");
-  if (!sel.options.length) {
-    S.langs.forEach(l => { const o = document.createElement("option"); o.value = l.code; o.textContent = l.name; sel.appendChild(o); });
-  }
+  if (!sel.options.length) S.langs.forEach(l => { const o = document.createElement("option"); o.value = l.code; o.textContent = l.name; sel.appendChild(o); });
   sel.value = S.langSetting;
   sel.options[0].textContent = T("auto");
-  $("ver").textContent = "v" + S.version + " · MIT";
+  $("ver").textContent = "v" + S.version + " · " + T("w_unoff_chip") + " · MIT";
 }
 
+// какие кнопки внизу у какого экрана
+const CMD = { search: "cGear cAbout", help: "cGear cAbout cManual", choose: "cGear cAbout", found: "cDone", main: "cGear cAbout cOther cRefresh",
+  station: "cBack cResearch", interval: "cBack cRiskBack cRiskSet", about: "cBack cLog", settings: "cBack cAbout" };
 function show(v) {
   if (view === v) return;
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
-  $("main") && 0;
-  document.querySelector("main").scrollTop = 0;
+  const on = (CMD[v] || "").split(" ");
+  document.querySelectorAll(".cmd .btn").forEach(b => { b.hidden = on.indexOf(b.id) < 0; });
+  $("main").classList.toggle("fixed", v === "main" || v === "search" || v === "found");
+  // ручной IP: в «не найдено» и в «Твоя станція»
+  if (v === "help") $("helpSlot").appendChild($("manual"));
+  if (v === "station") $("stSlot").appendChild($("manual"));
+  $("manual").style.display = (v === "help" || v === "station") ? "" : "none";
+  $("main").scrollTop = 0;
 }
 
 function stationText(st) { return st.model + " · " + st.ip; }
+const W = v => v == null ? "—" : Math.round(Math.abs(v)) + " " + T("w_a_w");
+const num = v => S.lang === "en" ? v.toFixed(2) : v.toFixed(2).replace(".", ",");
+function pctHtml(st) { return st.soc != null ? st.soc + "<small>%</small>" : '<span class="nd">—</span>'; }
+// рисунок станции по модели (18 рисунков FOTO из stancii.js; нет модели / нет рисунка — Venus A из stanciya.js)
+function pic(st, id, extra) {
+  const o = Object.assign({ id: id, soc: st && st.soc != null ? st.soc : 0, status: st ? st.trend : "", grid: st ? st.grid : 0, backup: st ? st.backup : 0, solar: st ? st.solar : 0, online: st ? st.online : false }, extra || {});
+  const key = (st && st.modelKey) || "venus-a";
+  try { if (typeof FOTO !== "undefined" && FOTO.models.some(m => m.key === key)) return FOTO.draw(key, o); } catch (e) { }
+  return stanciya(o);
+}
+// внутренний прямоугольник корпуса у рисунка FOTO (без полей под ножки и тень): x 0..W, y 0..H
+function bodyBox(svg) {
+  const vb = (svg.match(/viewBox="([^"]+)"/) || [0, "0 0 520 270"])[1].split(/\s+/).map(Number);
+  const W = vb[2] + 2 * vb[0], H = Math.abs(vb[1] + 4) < .01 ? (vb[3] - 4) / 1.08 : vb[3] + vb[1];
+  return { vb: vb, W: W, H: H };
+}
 
 function render() {
   if (!S) return;
   texts();
-  // the tray menu opened the window for "About" (or for searching): follow it
-  if (S.view !== srvView) { srvView = S.view; forced = (S.view === "about" || S.view === "interval") ? S.view : null; view = null; }
+  $("askAuto").hidden = !S.askAutostart;
+  // the tray menu opened the window for "About" (or for searching): follow it; "find" = the "Your station" screen
+  // (viewSeq: the same menu item clicked again while the window is open)
+  if (S.view !== srvView || S.viewSeq !== srvSeq) { srvView = S.view; srvSeq = S.viewSeq; forced = (S.view === "about" || S.view === "interval" || S.view === "settings") ? S.view : S.view === "find" ? "change" : null; backTo = null; view = null; }
+  // http://127.0.0.1:…/#settings opens the settings (checks, showing)
+  if (location.hash === "#settings" && !hashDone) { hashDone = true; forced = "settings"; view = null; }
   if (forced === "about") { show("about"); return; }
   if (forced === "interval") { riskRender(); show("interval"); return; }
+  if (forced === "settings") { settings(); show("settings"); return; }
   const st = S.station;
   // just found from the search: "Station found" for a moment, then the program window
   if (st && !foundDone && (foundShown || view === "search" || view === "help" || view === "choose")) {
     if (!foundShown) {
       foundShown = true;
+      $("fPic").innerHTML = pic(st, "fnd");
       closeTimer = setTimeout(() => { foundDone = true; view = null; render(); }, 2600);
     }
-    $("fSoc").textContent = st.soc != null ? st.pct : "";
+    $("fSoc").innerHTML = pctHtml(st);
     $("fMeta").textContent = stationText(st);
     show("found");
     return;
   }
-  if (st && forced === "change") { $("sSoc").textContent = st.soc != null ? st.pct : "—"; $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : ""); show("station"); return; }
-  if (st && S.view !== "find") { dash(st); show("main"); return; }
-  if (st && S.view === "find") {
-    $("sSoc").textContent = st.soc != null ? st.pct : "—";
+  if (st && forced === "change") {
+    $("sSoc").innerHTML = pctHtml(st);
     $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : "");
-    show("station");
-    return;
+    if ($("cPic").dataset.sig !== st.modelKey + st.soc + st.trend) { $("cPic").dataset.sig = st.modelKey + st.soc + st.trend; $("cPic").innerHTML = pic(st, "cur", { crop: true }); }
+    show("station"); return;
   }
+  if (st) { dash(st); show("main"); return; }
   if (S.choices && S.choices.length > 1) {
     const box = $("chooseList");
     const sig = S.choices.map(c => c.ip).join(",");
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig; box.innerHTML = "";
-      S.choices.forEach(c => {
+      S.choices.forEach((c, i) => {
         const b = document.createElement("button"); b.className = "pick";
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" stroke="var(--accent)" stroke-width="1.6"/><rect x="9.5" y="1.6" width="5" height="2.4" rx="1" fill="var(--accent)"/></svg><div><b>' + esc(c.model) + "</b><small>" + esc(c.ip) + (c.mac ? " · " + esc(c.mac) : "") + "</small></div>";
+        b.innerHTML = '<span class="mini">' + pic({ modelKey: c.modelKey, soc: 0, online: false }, "ch" + i, { labels: false }) + '</span><div><b>' + esc(c.model) + "</b><small>" + esc(c.ip) + (c.mac ? " · " + esc(c.mac) : "") + "</small></div>";
         b.onclick = () => api("/api/use", { ip: c.ip });
         box.appendChild(b);
       });
@@ -392,9 +1029,8 @@ function render() {
     show("choose");
     return;
   }
-  if (S.searches === 0) { show("search"); return; }
+  if (S.searches === 0) { if (!$("sPic").innerHTML) $("sPic").innerHTML = stanciya({ id: "srch", soc: 0, searching: true }); show("search"); return; }
   show("help");
-  $("bleCard").style.display = S.ble ? "" : "none";
 }
 
 async function poll() {
@@ -402,61 +1038,127 @@ async function poll() {
   setTimeout(poll, view === "found" ? 1500 : 1000);
 }
 
-function closeWin() {
-  api("/api/closing", {}).catch(() => { });
-  setTimeout(() => window.close(), 150);
+// строка состояния словами: «! Від батареї · 218 Вт» / «Заряджається · 640 Вт» / «Від мережі · 240 Вт» / «Повна» / «Очікування»
+function stateText(st) {
+  if (!st.online) return { mark: "", text: "" };
+  if (st.trend === "discharging") return { mark: "!", text: T("w_a_from_bat") + (st.backup > 0 ? " · " + W(st.backup) : "") };
+  if (st.trend === "charging") return { mark: "", text: cap(T("charging")) + (st.grid < 0 ? " · " + W(st.grid) : st.solar > 0 ? " · " + W(st.solar) : "") };
+  if (st.trend === "full") return { mark: "", text: cap(T("full")) };
+  if (st.backup > 0) return { mark: "", text: cap(T("backup")) + " · " + W(st.backup) };   // сеть или батарея за розеткой — пока неизвестно
+  return { mark: "", text: cap(T("w_d_idle")) };
 }
 
-$("doneBtn").onclick = () => { clearTimeout(closeTimer); foundDone = true; view = null; render(); };
-const W = v => v == null ? "—" : Math.round(v) + " W";
-function dash(st) {
-  $("dName").textContent = st.model;
-  $("dIp").textContent = st.ip;
-  const on = !!st.online, pill = $("dOnline");
-  pill.classList.toggle("off", !on); pill.querySelector("span").textContent = on ? T("w_d_online") : T("offline");
-  $("dSoc").textContent = st.soc != null ? st.pct : "—";
-  $("dStatus").textContent = st.status || (st.soc != null ? T("w_d_idle") : "");
-  const num = v => S.lang === "en" ? v.toFixed(2) : v.toFixed(2).replace(".", ",");
-  $("dCap").textContent = st.cap != null ? T("w_d_cap").replace("{0}", num(st.cap)) + (st.left != null ? " · " + T("w_d_left").replace("{0}", num(st.left)) : "") : "";
-  const bar = $("dBar"); bar.style.width = (st.soc || 0) + "%";
-  bar.style.background = st.soc == null ? "var(--faint)" : st.soc <= 20 ? "var(--err)" : st.soc < 50 ? "var(--warn)" : "var(--accent)";
-  $("dGrid").textContent = W(st.grid); $("dBackup").textContent = W(st.backup); $("dSolar").textContent = W(st.solar);
-  $("tBat").style.display = st.battery == null ? "none" : ""; $("dBat").textContent = W(st.battery);
-  $("dMode").textContent = st.mode || "—";
-  $("dUpd").textContent = st.updated || "—";
-  $("dEvery").textContent = T("w_d_every").replace("{0}", S.pollText || "");
-  $("dRefresh").disabled = !st.canRefresh;
+// схема: станция в центре, сонце и мережа входят слева, розетка выходит справа; точки бегут, когда есть ватты.
+// Мережа = gridIn из программы: сколько берет из сети сейчас (инвертор + резервная розетка, когда ее кормит сеть); минус — отдает в сеть.
+function flowSVG(st) {
+  // станция по центру в поле 480 x 270 (форма у моделей разная), линии — к краям корпуса
+  const svg = pic(st, "big"), b = bodyBox(svg);
+  const sc = Math.min(480 / b.W, 270 / b.H), bw = b.W * sc, bh = b.H * sc;
+  const X0 = 452 - bw / 2, Y0 = 46 + (270 - bh) / 2, X1 = X0 + bw;
+  const top = Y0 + bh * .26, low = Y0 + bh * .62;
+  const lines = [
+    { k: T("solar"), v: st.solar, y: top, x1: 112, x2: X0 - 4, out: false },
+    { k: T("grid"), v: st.gridIn != null ? st.gridIn : st.grid, y: low, x1: 112, x2: X0 - 4, out: (st.gridIn != null ? st.gridIn : 0) < 0 },
+    { k: T("backup"), v: st.backup, y: low, x1: X1 + 4, x2: 746, out: true, right: true }
+  ];
+  let s = '<svg x="' + (X0 + b.vb[0] * sc) + '" y="' + (Y0 + b.vb[1] * sc) + '" width="' + b.vb[2] * sc + '" height="' + b.vb[3] * sc + '" viewBox="' + b.vb.join(" ") + '">' +
+          svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + '</svg>';
+  lines.forEach(l => {
+    const on = !!l.v, a = Math.min(l.x1, l.x2), b = Math.max(l.x1, l.x2);
+    // к станции слева = вправо; от станции: справа = вправо, слева = влево
+    const toRight = l.right ? true : !l.out;
+    s += '<path class="flow-base" d="M' + a + ' ' + l.y + ' H' + b + '"/>';
+    if (on) s += '<path class="flow-on" d="' + (toRight ? "M" + a + " " + l.y + " H" + b : "M" + b + " " + l.y + " H" + a) + '"/>';
+    const hx = toRight ? b : a, hd = toRight ? -1 : 1;
+    s += '<polyline class="flow-head" stroke="' + (on ? "var(--flow-on)" : "var(--flow-off)") + '" points="' + (hx + hd * 6) + ',' + (l.y - 5) + ' ' + hx + ',' + l.y + ' ' + (hx + hd * 6) + ',' + (l.y + 5) + '"/>';
+    const tx = l.right ? 760 : 0;
+    s += '<text class="lb" x="' + tx + '" y="' + (l.y - 8) + '">' + esc(l.k) + '</text>';
+    s += '<text class="val' + (on ? "" : " off") + '" x="' + tx + '" y="' + (l.y + 19) + '">' + W(l.v) + '</text>';
+  });
+  return s;
 }
-$("dRefresh").onclick = async () => { $("dRefresh").disabled = true; S = await api("/api/refresh", {}); render(); };
-$("dOther").onclick = () => { forced = "change"; view = null; render(); };
-$("aboutBtn").onclick = () => { forced = forced === "about" ? null : "about"; view = null; render(); };
-$("backBtn").onclick = () => { forced = null; view = null; render(); };
-$("logBtn").onclick = () => api("/api/log", {});
-$("lang").onchange = async e => { S = await api("/api/lang", { code: e.target.value }); view = null; render(); };
-$("researchBtn").onclick = async () => { foundShown = false; foundDone = false; forced = null; S = await api("/api/research", {}); view = null; render(); };
-$("manualBtn").onclick = () => {
-  manualOpen = !manualOpen;
-  $("manual").classList.toggle("on", manualOpen); $("manualBtn").classList.toggle("open", manualOpen);
-  if (manualOpen) { setTimeout(() => { $("ip").focus(); $("manual").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60); }
-};
+
+let flowSig = "";
+function dash(st) {
+  $("mName").textContent = st.model;
+  $("mDot").classList.toggle("off", !st.online);
+  $("mStatus").textContent = cap(st.online ? T("w_d_online") : T("offline")) + (st.updated ? " · " + T("w_a_upd").replace("{0}", st.updated) : "");
+  $("mPct").innerHTML = pctHtml(st);
+  const sx = stateText(st);
+  $("mMark").textContent = sx.mark; $("mMark").style.display = sx.mark ? "" : "none";
+  $("mState").textContent = sx.text;
+  const pr = $("mProg"); pr.querySelector("i").style.width = (st.soc || 0) + "%";
+  pr.classList.toggle("low", st.soc != null && st.soc < 50 && st.soc >= 20); pr.classList.toggle("crit", st.soc != null && st.soc < 20);
+  $("mRest").textContent = st.cap != null && st.left != null ? (st.trend === "charging" ? T("w_a_charged") : T("w_a_left")).replace("{0}", num(st.left)).replace("{1}", num(st.cap)) + (st.eta ? " · " + st.eta : "") : "";
+  // схему перерисовывать только когда данные поменялись (иначе анимация BATTERY сбрасывается каждую секунду)
+  const sig = [S.lang, st.modelKey, st.soc, st.trend, st.grid, st.gridIn, st.backup, st.solar, st.online].join("|");
+  if (sig !== flowSig) { flowSig = sig; $("mFlow").innerHTML = flowSVG(st); }
+  $("mFacts").innerHTML = "<span>" + esc(T("w_d_mode")) + "<b>" + esc(st.mode || "—") + "</b></span><span>IP<b>" + esc(st.ip) + "</b></span><span>" +
+    esc(T("w_a_asks")) + "<b>" + esc(T("w_a_every").replace("{0}", S.pollText || "")) + "</b></span>";
+  $("cRefresh").disabled = false;   // always answers
+  const rm = $("refMsg"); rm.textContent = view === "main" ? (st.refMsg || "") : ""; rm.classList.toggle("err", !!st.refErr);
+}
+
+function tgl(id, on) { const b = $(id); b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.querySelector("span").textContent = on ? T("w_a_on") : T("w_a_off"); }
+let iconSig = "";
+function settings() {
+  tgl("setNb", S.notifyBattery); tgl("setNl", S.notifyLow); tgl("setAuto", S.autostart);
+  $("setNlText").textContent = T("notify_low").replace("{0}", S.low + " %");
+  $("setLow").value = String(S.low);
+  const sig = S.lang + "|" + S.icon + "|" + S.lightTaskbar;
+  if (sig !== iconSig && S.icons) {
+    iconSig = sig;
+    $("setIcons").innerHTML = S.icons.map(i => '<button class="ic' + (i.code === S.icon ? " on" : "") + '" data-k="' + esc(i.code) + '" aria-pressed="' + (i.code === S.icon) + '">' +
+      '<span class="chip' + (S.lightTaskbar ? " light" : "") + '"><img alt="" src="/api/icon?key=' + encodeURIComponent(i.code) + '&light=' + (S.lightTaskbar ? 1 : 0) + '&px=' + Math.round(48 * (window.devicePixelRatio || 1)) + '" width="48" height="48"></span>' + esc(i.name) + '</button>').join("");
+    $("setIcons").querySelectorAll(".ic").forEach(b => b.onclick = () => set("icon", b.dataset.k));
+  }
+  $("setPoll").textContent = S.pollText || "";
+  $("setPoll2").hidden = S.poll === 120;
+  $("setStRow").style.display = S.station ? "" : "none";
+  if (S.station) $("setSt").textContent = stationText(S.station);
+}
+
+async function set(key, value) { const r = await api("/api/set", { key: key, value: value }); if (r && r.t) { S = r; render(); } }
+$("setNb").onclick = () => set("notifyBattery", !S.notifyBattery);
+$("setNl").onclick = () => set("notifyLow", !S.notifyLow);
+$("setAuto").onclick = () => set("autostart", !S.autostart);
+$("setLow").onchange = e => set("low", Number(e.target.value));
+$("askYes").onclick = () => set("autostartAnswer", true);
+$("askNo").onclick = () => set("autostartAnswer", false);
+
+function openOver(v, from) { backTo = from || null; forced = v; view = null; render(); }
+function goBack() { forced = backTo; backTo = null; view = null; render(); }
+
+$("cDone").onclick = () => { clearTimeout(closeTimer); foundDone = true; view = null; render(); };
+$("cRefresh").onclick = async () => { S = await api("/api/refresh", {}); render(); };
+$("cOther").onclick = () => openOver("change");
+$("setOther").onclick = () => openOver("change", "settings");
+$("cGear").onclick = () => openOver("settings");
+$("cAbout").onclick = () => openOver("about", forced === "settings" ? "settings" : null);
+$("setMore").onclick = () => openOver("interval", "settings");
+$("setPoll2").onclick = async () => { S = await api("/api/poll", { sec: 120 }); render(); };
+$("cBack").onclick = goBack;
+$("cLog").onclick = () => api("/api/log", {});
+$("bugBtn").onclick = () => { api("/api/bug", {}); const b = $("bugBtn"); b.textContent = T("w_a_opened"); setTimeout(() => { b.textContent = T("w_a_bug"); }, 3000); };
+$("lang").onchange = async e => { S = await api("/api/lang", { code: e.target.value }); flowSig = ""; view = null; render(); };
+$("cResearch").onclick = async () => { foundShown = false; foundDone = false; forced = null; backTo = null; S = await api("/api/research", {}); view = null; render(); };
+$("cManual").onclick = () => { $("manual").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("ip").focus(), 300); };
+
+// ручной IP (и в «не найдено», и в «Твоя станція»): после успеха — к данным станции
 async function connect() {
   if (busyIp) return;
   const v = $("ip").value.trim(), m = $("ipMsg");
   busyIp = true; $("connectBtn").disabled = true; m.className = "msg busy"; m.textContent = T("searching");
   try {
     const r = await api("/api/connect", { ip: v });
-    if (r.ok) { m.className = "msg ok"; m.textContent = r.text; }
-    else { m.className = "msg err"; m.textContent = r.text; }
+    m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.text;
+    if (r.ok && forced === "change") setTimeout(() => { if (forced === "change") { m.textContent = ""; $("ip").value = ""; forced = null; backTo = null; foundDone = true; view = null; render(); } }, 1200);
   } catch (e) { m.className = "msg err"; m.textContent = String(e); }
   busyIp = false; $("connectBtn").disabled = false;
 }
 $("connectBtn").onclick = connect;
 $("ip").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
-$("bleBtn").onclick = async () => {
-  const m = $("bleMsg"); $("bleBtn").disabled = true; m.className = "msg busy"; m.textContent = T("w_ble_busy");
-  try { const r = await api("/api/ble", {}); m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.text; } catch (e) { m.className = "msg err"; m.textContent = String(e); }
-  $("bleBtn").disabled = false;
-};
+
 // less than 2 minutes: choose, tick "I take full responsibility", then Set
 let riskSec = 0;
 function fmtPoll(sec) { return sec >= 60 && sec % 60 === 0 ? T("w_poll_min").replace("{0}", sec / 60) : T("w_poll_sec").replace("{0}", sec); }
@@ -464,34 +1166,33 @@ function riskRender() {
   const box = $("riskOpts");
   if (box.dataset.lang !== S.lang) {
     box.dataset.lang = S.lang; box.innerHTML = "";
-    [60, 30, 10].forEach(sec => { const b = document.createElement("button"); b.className = "opt"; b.dataset.sec = sec; b.textContent = fmtPoll(sec);
+    [60, 30, 10].forEach(sec => { const b = document.createElement("button"); b.className = "btn opt"; b.dataset.sec = sec; b.textContent = fmtPoll(sec);
       b.onclick = () => { riskSec = sec; box.querySelectorAll(".opt").forEach(o => o.classList.toggle("on", o === b)); riskBtn(); }; box.appendChild(b); });
   }
   riskBtn();
 }
-function riskBtn() { $("riskSet").disabled = !(riskSec && $("riskOk").checked); }
+function riskBtn() { $("cRiskSet").disabled = !(riskSec && $("riskOk").checked); }
 $("riskOk").onchange = riskBtn;
-$("riskSet").onclick = async () => {
+$("cRiskSet").onclick = async () => {
   const r = await api("/api/poll", { sec: riskSec, accept: $("riskOk").checked });
   const m = $("riskMsg"); m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.ok ? T("w_risk_done").replace("{0}", r.pollText) : "—";
 };
-$("riskBack").onclick = async () => {
+$("cRiskBack").onclick = async () => {
   const r = await api("/api/poll", { sec: 120 });
   $("riskOk").checked = false; riskSec = 0; $("riskOpts").querySelectorAll(".opt").forEach(o => o.classList.remove("on")); riskBtn();
   const m = $("riskMsg"); m.className = "msg ok"; m.textContent = T("w_risk_done").replace("{0}", r.pollText);
 };
 
-document.addEventListener("keydown", e => { if (e.key === "Escape" && forced) { forced = null; view = null; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && forced) goBack(); });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
 
 /* step schemes: a phone drawn in lines — a scheme of the step, not a copy of the Marstek app */
 function phone(inner) {
-  return '<rect x="22" y="4" width="74" height="142" rx="13" fill="var(--phone)"/><rect x="26" y="10" width="66" height="130" rx="9" fill="var(--screen)"/>' +
-    '<rect x="50" y="13" width="18" height="3" rx="1.5" fill="var(--phone)"/>' + inner;
+  return '<rect x="22" y="4" width="74" height="142" rx="13" fill="var(--ill-phone)"/><rect x="26" y="10" width="66" height="130" rx="9" fill="var(--ill-screen)"/>' +
+    '<rect x="50" y="13" width="18" height="3" rx="1.5" fill="var(--ill-phone)"/>' + inner;
 }
-const A = "var(--accent)", R = "var(--screen-row)", M = "var(--faint)", TX = "var(--text)";
+const A = "var(--ill)", R = "var(--ill-row)", M = "var(--t3)", TX = "var(--t1)";
 const F = 'font-family="Segoe UI, sans-serif"';
-// a pulsing "tap here" mark
 const tap = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + A + '" opacity=".22"><animate attributeName="r" values="7;12;7" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="' + x + '" cy="' + y + '" r="4" fill="' + A + '"/>';
 const head = (title, gear) => '<path d="M33 25l-3 3 3 3" stroke="' + M + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
   '<text x="38" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>' + title + '</text>' +
@@ -499,39 +1200,33 @@ const head = (title, gear) => '<path d="M33 25l-3 3 3 3" stroke="' + M + '" stro
     [0, 60, 120, 180, 240, 300].map(a => '<rect x="-.8" y="-4.6" width="1.6" height="1.9" rx=".4" fill="' + TX + '" transform="rotate(' + a + ')"/>').join("") + '</g>' : '');
 const row = (y, w) => '<rect x="31" y="' + y + '" width="56" height="13" rx="4" fill="' + R + '"/><rect x="36" y="' + (y + 4.8) + '" width="' + (w || 26) + '" height="3.4" rx="1.7" fill="' + M + '"/>';
 const ILL = {
-  // 1: the station card in the app
   1: phone('<text x="31" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>Marstek</text>' +
     '<rect x="31" y="40" width="56" height="34" rx="7" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
-    '<rect x="36" y="47" width="16" height="13" rx="2" fill="var(--phone)"/><rect x="38" y="50" width="12" height="1.6" fill="' + M + '"/>' +
+    '<rect x="36" y="47" width="16" height="13" rx="2" fill="var(--ill-phone)"/><rect x="38" y="50" width="12" height="1.6" fill="' + M + '"/>' +
     '<text x="56" y="53" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Venus A</text><rect x="56" y="57" width="20" height="2.6" rx="1.3" fill="' + M + '"/>' +
     '<rect x="36" y="66" width="46" height="2.6" rx="1.3" fill="' + A + '"/>' + row(82, 30) + row(100, 22) + tap(70, 60)),
-  // 2: the station screen: gear at the top right
   2: phone(head('Venus A', true) + '<rect x="31" y="40" width="56" height="22" rx="6" fill="' + R + '"/>' +
     '<text x="35" y="54" font-size="8" font-weight="700" fill="' + TX + '" ' + F + '>100%</text><rect x="35" y="57" width="48" height="2" rx="1" fill="' + A + '"/>' +
     '<path d="M42 104l17-14 17 14v18H42z" fill="none" stroke="' + M + '" stroke-width="1.4" stroke-linejoin="round"/><rect x="62" y="108" width="7" height="12" rx="1" fill="' + M + '"/>' +
     '<path d="M44 96l15-12 15 12" stroke="' + M + '" stroke-width="1" fill="none" opacity=".6"/>' + tap(82, 27.5)),
-  // 3: settings, scrolled down: Local API switch
   3: phone(head('', false) + row(38, 30) + row(56, 24) +
     '<rect x="29" y="75" width="60" height="30" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
     '<text x="34" y="87" font-size="7.4" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text>' +
     '<rect x="70" y="80.5" width="14" height="8" rx="4" fill="' + A + '"/><circle cx="80" cy="84.5" r="3" fill="#fff"/>' +
     '<rect x="34" y="93" width="44" height="2.4" rx="1.2" fill="' + M + '"/><text x="34" y="101" font-size="4.6" fill="' + A + '" ' + F + '>Open API</text>' +
     row(111, 26) + tap(77, 84.5)),
-  // 4: the port line, 30000
   4: phone(head('', false) + '<rect x="31" y="38" width="56" height="18" rx="5" fill="' + R + '"/>' +
     '<text x="35" y="49.5" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text><rect x="70" y="43" width="13" height="7.4" rx="3.7" fill="' + A + '"/><circle cx="79.4" cy="46.7" r="2.8" fill="#fff"/>' +
     '<rect x="29" y="62" width="60" height="24" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
     '<rect x="34" y="70" width="16" height="3.4" rx="1.7" fill="' + M + '"/><text x="56" y="77" font-size="8" font-weight="700" fill="' + TX + '" font-family="Consolas, monospace">30000</text>' +
     '<rect x="34" y="78.5" width="12" height="2.4" rx="1.2" fill="' + M + '" opacity=".6"/>' + row(94, 30) + row(112, 20)),
-  // 5: one router: station on 2.4 GHz Wi-Fi, PC by cable or Wi-Fi
-  5: '<g transform="translate(0 4)"><rect x="40" y="26" width="38" height="18" rx="4" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/>' +
+  5: '<g transform="translate(0 4)"><rect x="40" y="26" width="38" height="18" rx="4" fill="var(--ill-box)" stroke="' + M + '" stroke-width="1.6"/>' +
     '<path d="M46 26l-3-9M72 26l3-9" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="47" cy="35" r="1.8" fill="' + A + '"/><circle cx="53" cy="35" r="1.8" fill="' + A + '"/>' +
     '<text x="59" y="14" font-size="7.5" font-weight="700" fill="' + A + '" text-anchor="middle" ' + F + '>2.4 GHz</text>' +
     '<path d="M47 46L27 86" stroke="' + A + '" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M71 46l20 40" stroke="' + A + '" stroke-width="1.6"/>' +
-    '<rect x="13" y="88" width="28" height="42" rx="5" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><rect x="19" y="100" width="16" height="24" rx="2" fill="' + A + '"/>' +
-    '<rect x="72" y="92" width="40" height="28" rx="3" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><path d="M85 124h14M92 120v4" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/></g>',
-  // 6: done
-  6: '<g transform="translate(59 75)"><circle r="40" fill="' + A + '" opacity=".14"/><circle r="27" fill="' + A + '"/><path d="M-11 1l7 7 15-15" stroke="var(--accent-ink)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
+    '<rect x="13" y="88" width="28" height="42" rx="5" fill="var(--ill-box)" stroke="' + M + '" stroke-width="1.6"/><rect x="19" y="100" width="16" height="24" rx="2" fill="' + A + '"/>' +
+    '<rect x="72" y="92" width="40" height="28" rx="3" fill="var(--ill-box)" stroke="' + M + '" stroke-width="1.6"/><path d="M85 124h14M92 120v4" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/></g>',
+  6: '<g transform="translate(59 75)"><circle r="40" fill="' + A + '" opacity=".14"/><circle r="27" fill="' + A + '"/><path d="M-11 1l7 7 15-15" stroke="#0b2a0f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
 };
 document.querySelectorAll("svg[data-ill]").forEach(s => { s.innerHTML = ILL[s.dataset.ill]; });
 poll();

@@ -12,6 +12,10 @@ MSYS_NO_PATHCONV=1 "$NET/csc.exe" -nologo -optimize- -platform:x64 -target:winex
   -win32manifest:"$(cygpath -w "$HERE/src/app.manifest")" \
   -out:"$(cygpath -w "$HERE/build/$OUTNAME.exe")" \
   -resource:"$(cygpath -w "$HERE/web/index.html")",index.html \
-  -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll \
+  -resource:"$(cygpath -w "$HERE/res/stancii/stancii.json")",stancii.json \
+  $(for f in "$HERE"/res/stancii/*.png; do echo "-resource:$(cygpath -w "$f"),stancii.$(basename "$f")"; done) \
+  -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Xaml.dll \
+  -r:"$(cygpath -w "$NET/WPF/PresentationCore.dll")" -r:"$(cygpath -w "$NET/WPF/PresentationFramework.dll")" \
+  -r:"$(cygpath -w "$NET/WPF/WindowsBase.dll")" -r:"$(cygpath -w "$NET/WPF/WindowsFormsIntegration.dll")" \
   $(for f in "$HERE"/src/*.cs; do cygpath -w "$f"; done)
 ls -l "$HERE/build/$OUTNAME.exe"

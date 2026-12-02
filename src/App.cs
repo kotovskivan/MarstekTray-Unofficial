@@ -38,6 +38,8 @@ namespace MarstekTray
             string a0 = args.Length > 0 ? args[0].ToLowerInvariant() : "";
             if (a0 == "--quit") return Signal(QuitEvent) ? 0 : 1;
             if (a0 == "--selftest") return SelfTest(args.Length > 1 ? args[1] : null);
+            if (a0 == "--znachki-png") return IconsPng(args.Length > 1 ? args[1] : ".");
+            if (a0 == "--vsplyvashka-png") return PopupPng(args.Length > 1 ? args[1] : ".", args.Length > 2 ? args[2] : "uk", args.Length > 3 ? args[3] : "");
 
             bool created;
             using (Mutex m = new Mutex(true, MutexName, out created))
@@ -55,6 +57,37 @@ namespace MarstekTray
                 Application.Run(new TrayApp(a0 == "--autostart"));
                 Log.Write("exit");
             }
+            return 0;
+        }
+
+        // --vsplyvashka-png <folder> [lang]: the clock popups (flyout + menu, dark + light) as PNG with sample data, nothing shown
+        static int PopupPng(string dir, string lang, string models)
+        {
+            Lang.Set(lang);
+            TrayView v = TrayApp.SampleView();
+            if (models == "all") Vsplyvashka.PngModels(dir, v);
+            else Vsplyvashka.Png(dir, v);
+            return 0;
+        }
+
+        // --znachki-png <folder>: the 10 icons as the settings previews (48 CSS px at 100 / 150 / 200 % = 48 / 72 / 96 px) and as the tray draws them (16 / 24 / 32), dark + light; vremya.txt = ms per preview
+        static int IconsPng(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Stopwatch sw = new System.Diagnostics.Stopwatch(); int n = 0;
+            foreach (string k in Znachki.Keys)
+                foreach (bool light in new bool[] { false, true })
+                {
+                    string t = light ? "svitla" : "temna";
+                    foreach (int px in new int[] { 48, 72, 96 })
+                    {
+                        sw.Start(); Bitmap b = Ui.Preview(k, 67, light, px); sw.Stop(); n++;
+                        using (b) b.Save(Path.Combine(dir, k + "-" + t + "-prevyu-" + px + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                    foreach (int px in new int[] { 16, 24, 32 })
+                        using (Bitmap b = Znachki.Draw(k, 67, false, true, 20, false, px, light)) b.Save(Path.Combine(dir, k + "-" + t + "-trej-" + px + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                }
+            File.WriteAllText(Path.Combine(dir, "vremya.txt"), "previews: " + n + ", ms each: " + (sw.ElapsedMilliseconds / (double)n).ToString("0.0", CultureInfo.InvariantCulture));
             return 0;
         }
 
@@ -116,7 +149,6 @@ namespace MarstekTray
     {
         readonly Config cfg;
         readonly NotifyIcon tray;
-        readonly ContextMenuStrip menu;
         readonly Control ui;
         readonly System.Windows.Forms.Timer timer;
         readonly bool silent;
@@ -149,18 +181,17 @@ namespace MarstekTray
             ui.CreateControl();
             IntPtr force = ui.Handle;
 
-            menu = new ContextMenuStrip();
-            menu.Opening += delegate { BuildMenu(); };
-            BuildMenu();
             tray = new NotifyIcon();
-            tray.Icon = Icons.Make(null, cfg.Low);
+            tray.Icon = Icons.Make(cfg.Icon, null, false, false, cfg.Low, true);
             tray.Text = "Marstek: " + Lang.T("searching");
-            tray.ContextMenuStrip = menu;
-            tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) LeftClick(); };
+            // own Windows 11 popups (Vsplyvashka.cs): left click = the flyout, right click = the menu
+            tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) LeftClick(); else if (e.Button == MouseButtons.Right) RightClick(); };
+            // the taskbar turned light / dark: the icon follows
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += delegate { Post(UpdateIcon); };
             tray.Visible = true;
 
             if (!cfg.Existed) cfg.Save();
-            if (cfg.Autostart) Autostart.Set(true);
+            if (cfg.AutostartAsked && cfg.Autostart) Autostart.Set(true);   // a new install: only after the answer in the window
 
             showEv = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEvent);
             quitEv = new EventWaitHandle(false, EventResetMode.AutoReset, Program.QuitEvent);
@@ -215,12 +246,19 @@ namespace MarstekTray
 
         void OnReading(Reading r)
         {
+            if (manualPoll)
+            {
+                manualPoll = false;
+                refMsg = r.Ok ? Lang.T("w_a_ref_ok").Replace("{0}", DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)) : Lang.T("w_a_ref_fail");
+                refErr = !r.Ok; refAt = DateTime.Now;
+            }
             if (r.Ok)
             {
                 if (fails >= 3) Log.Write("station answers again: " + cfg.Ip);
                 fails = 0;
                 last = r;
                 Track(r.Soc);
+                Flow(r);
             }
             else
             {
@@ -327,22 +365,37 @@ namespace MarstekTray
             d["langs"] = langs;
             d["t"] = Lang.All();
             d["view"] = Ui.View;
+            d["viewSeq"] = Ui.ViewSeq;
             d["searching"] = searching;
             d["searches"] = searches;
             d["ble"] = false;
             d["poll"] = cfg.Poll;
+            d["notifyBattery"] = cfg.NotifyBattery;
+            d["notifyLow"] = cfg.NotifyLow;
+            d["low"] = cfg.Low;
+            d["autostart"] = cfg.Autostart && Autostart.IsOn();
+            d["askAutostart"] = !cfg.AutostartAsked;
+            d["icon"] = cfg.Icon;
+            d["lightTaskbar"] = Znachki.LightTaskbar();
+            List<object> icons = new List<object>();
+            foreach (string k in Znachki.Keys) icons.Add(Pair(k, Znachki.Name(k, Lang.Current)));
+            d["icons"] = icons;
             d["pollText"] = PollText(cfg.Poll);
             if (cfg.HasStation)
             {
                 Dictionary<string, object> s = new Dictionary<string, object>();
                 s["model"] = Device.Pretty(cfg.Name);
+                s["modelKey"] = Stancii.KeyFor(cfg.Name);
                 s["ip"] = cfg.Port == Station.DefaultPort ? cfg.Ip : cfg.Ip + ":" + cfg.Port;
                 s["soc"] = last != null ? (object)last.Soc : null;
                 s["pct"] = last != null ? Lang.Pct(last.Soc) : "";
                 s["status"] = last != null ? Trend() : "";
+                s["trend"] = last != null ? TrendCode() : "";
                 s["online"] = !Offline;
                 s["updated"] = last != null ? last.At.ToString("HH:mm", CultureInfo.InvariantCulture) : "";
                 s["grid"] = last != null ? (object)last.Grid : null;
+                s["gridIn"] = GridIn();
+                s["eta"] = Eta();
                 s["backup"] = last != null ? (object)last.Backup : null;
                 s["solar"] = last != null ? (object)last.Solar : null;
                 s["battery"] = last != null ? (object)last.Battery : null;
@@ -350,6 +403,8 @@ namespace MarstekTray
                 s["left"] = last != null && last.CapWh.HasValue ? (object)Math.Round(last.CapWh.Value * last.Soc / 100000.0, 2) : null;
                 s["mode"] = mode;
                 s["canRefresh"] = !polling && (DateTime.Now - pollAt).TotalSeconds >= 30;
+                s["refMsg"] = RefNow;
+                s["refErr"] = refErr;
                 d["station"] = s;
             }
             else d["station"] = null;
@@ -358,6 +413,7 @@ namespace MarstekTray
             {
                 Dictionary<string, object> x = new Dictionary<string, object>();
                 x["model"] = c.Model();
+                x["modelKey"] = Stancii.KeyFor(c.Model());
                 x["ip"] = c.Address();
                 x["mac"] = c.Mac;
                 ch.Add(x);
@@ -463,12 +519,87 @@ namespace MarstekTray
             lastSoc = soc;
         }
 
-        string Trend()
+        // what the powers say right now. Venus A sends no bat_power; ongrid_power is the inverter's grid side:
+        // minus = it takes power from the grid into the battery (Vanya's Venus A 02.12 22:13: -1210 W = "battery 1.21 kW charging" in the Marstek app,
+        // grid 1.44 kW = 1210 + 234 W of the backup outlet), plus = the battery gives power out to the grid side.
+        // 0 W: the grid passes through to the backup outlet, OR (grid down) the battery feeds the outlet — only the charge going down tells which.
+        string FlowCode()
         {
             if (last == null) return "";
-            if (last.Soc >= 100) return Lang.T("full");
-            if (dir != 0 && (DateTime.Now - dirAt).TotalMinutes < 30) return Lang.T(dir > 0 ? "charging" : "discharging");
+            double g = last.Grid ?? 0, s = last.Solar ?? 0, b = last.Backup ?? 0;
+            if (g < -5) return "charging";
+            if (g > 5) return "discharging";
+            if (s > b + 10) return "charging";
             return "";
+        }
+
+        // ---------- time to full / to empty: the power into the battery, averaged over the last 10 minutes ----------
+        readonly List<KeyValuePair<DateTime, double>> flowLog = new List<KeyValuePair<DateTime, double>>();
+
+        // W into the battery (+ charging, - discharging). Venus A sends no bat_power: the inverter's grid side (minus = from the grid into the battery)
+        // plus the sun; at 0 W on the inverter the battery feeds the backup socket only when the charge is going down.
+        void Flow(Reading r)
+        {
+            double g = r.Grid ?? 0, b = r.Backup ?? 0, s = r.Solar ?? 0, p;
+            if (g < -5 || g > 5) p = -g + s;
+            else p = TrendCode() == "discharging" ? s - b : s;
+            DateTime now = DateTime.Now;
+            flowLog.Add(new KeyValuePair<DateTime, double>(now, p));
+            flowLog.RemoveAll(delegate(KeyValuePair<DateTime, double> x) { return (now - x.Key).TotalMinutes > 10.5; });
+        }
+
+        // «до повної ≈ 1 год 05 хв» / «вистачить на ≈ 7 год 40 хв» / «майже повна» / ""
+        string Eta()
+        {
+            if (last == null || !last.CapWh.HasValue || flowLog.Count == 0 || Offline) return "";
+            double avg = 0;
+            foreach (KeyValuePair<DateTime, double> x in flowLog) avg += x.Value;
+            avg /= flowLog.Count;
+            string tc = TrendCode();
+            double cap = last.CapWh.Value;
+            if (tc == "charging" && avg > 20)
+            {
+                if (last.Soc >= 98) return Lang.T("w_a_almost");
+                return Lang.T("w_a_eta_full").Replace("{0}", Dur(cap * (100 - last.Soc) / 100.0 / avg));
+            }
+            if (tc == "discharging" && avg < -20) return Lang.T("w_a_eta_empty").Replace("{0}", Dur(cap * last.Soc / 100.0 / -avg));
+            return "";
+        }
+
+        static string Dur(double hours)
+        {
+            int min = (int)Math.Round(hours * 60 / 5.0) * 5;
+            if (min < 5) min = 5;
+            if (min >= 100 * 60) return "99+ " + Lang.T("w_a_hm").Split(' ')[1];
+            if (min < 60) return Lang.T("w_a_min").Replace("{0}", min.ToString(CultureInfo.InvariantCulture));
+            return Lang.T("w_a_hm").Replace("{0}", (min / 60).ToString(CultureInfo.InvariantCulture)).Replace("{1}", (min % 60).ToString("00", CultureInfo.InvariantCulture));
+        }
+
+        // from the grid right now, W (minus = out to the grid): the inverter's grid side + the backup outlet when the grid feeds it
+        double? GridIn()
+        {
+            if (last == null || !last.Grid.HasValue) return null;
+            double g = last.Grid.Value, b = last.Backup ?? 0;
+            if (g < -5) return -g + b;
+            if (g > 5) return -g;
+            return TrendCode() == "discharging" ? 0 : b;
+        }
+
+        // "full" / "charging" / "discharging" / "": the powers first (right now), then the charge going up / down in the last 30 minutes
+        string TrendCode()
+        {
+            if (last == null) return "";
+            if (last.Soc >= 100) return "full";
+            string f = FlowCode();
+            if (f != "") return f;
+            if (dir != 0 && (DateTime.Now - dirAt).TotalMinutes < 30) return dir > 0 ? "charging" : "discharging";
+            return "";
+        }
+
+        string Trend()
+        {
+            string c = TrendCode();
+            return c == "" ? "" : Lang.T(c);
         }
 
         bool Offline
@@ -512,8 +643,10 @@ namespace MarstekTray
             if (exiting) return;
             int? soc = (!Offline && last != null) ? (int?)last.Soc : null;
             Icon old = tray.Icon;
-            tray.Icon = Icons.Make(soc, cfg.Low);
+            string tc = TrendCode();
+            tray.Icon = Icons.Make(cfg.Icon, soc, tc == "charging", tc == "discharging", cfg.Low, soc == null);
             if (old != null) old.Dispose();
+            if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View());
             string tip = "Marstek " + StatusLine();
             if (tip != lastTip)
             {
@@ -536,8 +669,93 @@ namespace MarstekTray
 
         void LeftClick()
         {
-            if (!cfg.HasStation) { Search(true); return; }
-            OpenMain();
+            Vsplyvashka.Flyout(View(), delegate { RefreshNow(); }, delegate { if (cfg.HasStation) OpenMain(); else Search(true); }, delegate { Ui.Open("settings"); });
+        }
+
+        void RightClick()
+        {
+            Vsplyvashka.Menu(View(), delegate { if (cfg.HasStation) OpenMain(); else Search(true); }, delegate { RefreshNow(); LeftClick(); }, delegate { Search(true); },
+                delegate { Ui.Open("settings"); }, delegate { Exit(); });
+        }
+
+        // what the popups show, in the current language (the same words as the window)
+        TrayView View()
+        {
+            TrayView v = new TrayView();
+            v.HasStation = cfg.HasStation;
+            v.Online = cfg.HasStation && !Offline;
+            v.Title = cfg.HasStation ? Device.Pretty(cfg.Name) : "Marstek Tray";
+            v.ModelKey = Stancii.KeyFor(cfg.Name);
+            if (!cfg.HasStation) v.Status = Cap(searching ? Lang.T("searching") : Lang.T("notfound_tip"));
+            else if (last == null) v.Status = Cap(fails > 0 ? Lang.T("offline") : Lang.T("searching"));
+            else v.Status = Cap(v.Online ? Lang.T("w_d_online") : Lang.T("offline")) + " · " + Lang.T("w_a_upd").Replace("{0}", last.At.ToString("HH:mm", CultureInfo.InvariantCulture));
+            if (last != null && v.Online)
+            {
+                v.Soc = last.Soc;
+                v.Grid = last.Grid ?? 0; v.Backup = last.Backup ?? 0; v.Solar = last.Solar ?? 0;
+                v.Trend = TrendCode();
+                FillState(v);
+                v.Eta = Eta();
+            }
+            v.CanRefresh = true;   // always answers (RefreshNow says why not)
+            if (RefNow.Length > 0) { v.Status = RefNow; v.StatusErr = refErr; }
+            Texts(v);
+            return v;
+        }
+
+        static void Texts(TrayView v)
+        {
+            v.TRefresh = Lang.T("w_d_refresh"); v.TAll = Lang.T("w_a_all"); v.TSettings = Lang.T("w_a_settings"); v.TOpen = Lang.T("w_a_open");
+            v.TRefreshNow = Lang.T("refresh"); v.TFind = Lang.T("find"); v.TExit = Lang.T("exit");
+        }
+
+        // «! Від батареї · 218 Вт» / «Заряджається · 640 Вт» / «Від мережі · 240 Вт» / «Повна» / «Очікування» — like the window
+        static void FillState(TrayView v)
+        {
+            if (v.Trend == "discharging") { v.Mark = "!"; v.State = Lang.T("w_a_from_bat") + (v.Backup > 0 ? " · " + W(v.Backup) : ""); }
+            else if (v.Trend == "charging") v.State = Cap(Lang.T("charging")) + (v.Grid < 0 ? " · " + W(v.Grid) : v.Solar > 0 ? " · " + W(v.Solar) : "");
+            else if (v.Trend == "full") v.State = Cap(Lang.T("full"));
+            else if (v.Backup > 0) v.State = Cap(Lang.T("backup")) + " · " + W(v.Backup);   // grid or battery behind it: not known yet
+            else v.State = Cap(Lang.T("w_d_idle"));
+        }
+
+        static string W(double w) { return Math.Round(Math.Abs(w)).ToString(CultureInfo.InvariantCulture) + " " + Lang.T("w_a_w"); }
+        static string Cap(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1); }
+
+        // sample data for --vsplyvashka-png
+        public static TrayView SampleView()
+        {
+            TrayView v = new TrayView();
+            v.HasStation = v.Online = v.CanRefresh = true; v.Title = "Venus A"; v.Soc = 67; v.Backup = 218; v.Trend = "discharging";
+            v.Eta = Lang.T("w_a_eta_empty").Replace("{0}", Dur(4160 * 0.67 / 218));
+            v.Status = Cap(Lang.T("w_d_online")) + " · " + Lang.T("w_a_upd").Replace("{0}", "20:28");
+            FillState(v); Texts(v);
+            return v;
+        }
+
+        // settings from the window (everything the old tray menu had)
+        public bool SetOption(string key, string val)
+        {
+            int n;
+            switch (key)
+            {
+                case "notifyBattery": cfg.NotifyBattery = val == "1" || val == "true"; break;
+                case "notifyLow": cfg.NotifyLow = val == "1" || val == "true"; break;
+                case "low":
+                    if (!int.TryParse(val, out n) || Array.IndexOf(new int[] { 10, 20, 30, 50 }, n) < 0) return false;
+                    cfg.Low = n; lowSent = false; break;
+                case "autostart":
+                case "autostartAnswer":   // the first-run question in the window
+                    cfg.Autostart = val == "1" || val == "true"; cfg.AutostartAsked = true; Autostart.Set(cfg.Autostart); break;
+                case "icon":
+                    if (Array.IndexOf(Znachki.Keys, val) < 0) return false;
+                    cfg.Icon = val; break;
+                default: return false;
+            }
+            cfg.Save();
+            Log.Write("setting " + key + "=" + val);
+            UpdateIcon();
+            return true;
         }
 
         // the program window with the station data; the mode is asked once when it opens (if the last poll is old)
@@ -547,99 +765,34 @@ namespace MarstekTray
             if (cfg.HasStation && mode == null && !polling && (DateTime.Now - pollAt).TotalSeconds >= 30) Poll();
         }
 
-        // "Refresh" in the window: not more often than every 30 s
+        // "Refresh" (window, flyout, menu) always answers: "Updating…" -> "Updated at …", or why not and what to do. Not more often than every 30 s.
+        string refMsg = "";
+        bool refErr, manualPoll;
+        DateTime refAt = DateTime.MinValue;
+
         public bool RefreshNow()
         {
-            if (!cfg.HasStation || polling || (DateTime.Now - pollAt).TotalSeconds < 30) return false;
+            if (!cfg.HasStation) { Ref(Lang.T("w_a_ref_nost"), true); return false; }
+            if (polling) { Ref(Lang.T("w_a_ref_busy"), false); return false; }
+            double ago = (DateTime.Now - pollAt).TotalSeconds;
+            if (ago < 30)
+            {
+                Ref(Lang.T("w_a_ref_recent").Replace("{0}", pollAt.ToString("HH:mm", CultureInfo.InvariantCulture)).Replace("{1}", ((int)Math.Ceiling(30 - ago)).ToString(CultureInfo.InvariantCulture)), false);
+                return false;
+            }
+            manualPoll = true;
+            Ref(Lang.T("w_a_ref_busy"), false);
             Poll();
             return true;
         }
 
-        // ---------- menu ----------
-
-        void BuildMenu()
+        void Ref(string text, bool err)
         {
-            menu.Items.Clear();
-            Info(StatusLine());
-            if (cfg.HasStation) Info(Device.Pretty(cfg.Name) + " · " + (cfg.Port == Station.DefaultPort ? cfg.Ip : cfg.Ip + ":" + cfg.Port));
-            string p = PowerLine();
-            if (p.Length > 0) Info(p);
-            string u = UpdatedLine();
-            if (u.Length > 0) Info(u);
-            menu.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem open = Item(menu.Items, Lang.T("w_open"), delegate { if (cfg.HasStation) OpenMain(); else Search(true); });
-            open.Font = new Font(open.Font, FontStyle.Bold);
-
-            if (cfg.HasStation)
-            {
-                ToolStripMenuItem rf = Item(menu.Items, Lang.T("refresh"), delegate { if ((DateTime.Now - pollAt).TotalSeconds >= 30) Poll(); });
-                rf.Enabled = (DateTime.Now - pollAt).TotalSeconds >= 30;
-            }
-            Item(menu.Items, Lang.T("find"), delegate { if (cfg.HasStation) Ui.Open("find"); else Search(true); });
-
-            ToolStripMenuItem notify = new ToolStripMenuItem(Lang.T("notify"));
-            ToolStripMenuItem nb = Item(notify.DropDownItems, Lang.T("notify_bat"), delegate { cfg.NotifyBattery = !cfg.NotifyBattery; cfg.Save(); });
-            nb.Checked = cfg.NotifyBattery;
-            ToolStripMenuItem nl = Item(notify.DropDownItems, Lang.F("notify_low", Lang.Pct(cfg.Low)), delegate { cfg.NotifyLow = !cfg.NotifyLow; cfg.Save(); });
-            nl.Checked = cfg.NotifyLow;
-            notify.DropDownItems.Add(new ToolStripSeparator());
-            foreach (int lv in new int[] { 10, 20, 30, 50 })
-            {
-                int v = lv;
-                ToolStripMenuItem li = Item(notify.DropDownItems, Lang.Pct(v), delegate { cfg.Low = v; lowSent = false; cfg.Save(); UpdateIcon(); });
-                li.Checked = cfg.Low == v;
-            }
-            menu.Items.Add(notify);
-
-            ToolStripMenuItem every = new ToolStripMenuItem(Lang.T("w_poll_menu"));
-            foreach (int sec in new int[] { 120, 300, 600, 1800 })
-            {
-                int v = sec;
-                ToolStripMenuItem pi = Item(every.DropDownItems, PollText(v) + (v == Config.SafePoll ? " " + Lang.T("w_poll_rec") : ""), delegate { SetPoll(v); });
-                pi.Checked = cfg.Poll == v;
-            }
-            every.DropDownItems.Add(new ToolStripSeparator());
-            ToolStripMenuItem risky = Item(every.DropDownItems, Lang.T("w_poll_more") + (cfg.Poll < Config.SafePoll ? " (" + PollText(cfg.Poll) + ")" : ""), delegate { Ui.Open("interval"); });
-            risky.Checked = cfg.Poll < Config.SafePoll;
-            menu.Items.Add(every);
-
-            ToolStripMenuItem lang = new ToolStripMenuItem(Lang.T("language"));
-            ToolStripMenuItem auto = Item(lang.DropDownItems, Lang.T("auto"), delegate { SetLang("auto"); });
-            auto.Checked = cfg.Lang == "auto";
-            for (int i = 0; i < Lang.Codes.Length; i++)
-            {
-                string c = Lang.Codes[i];
-                ToolStripMenuItem li = Item(lang.DropDownItems, Lang.Names[i], delegate { SetLang(c); });
-                li.Checked = cfg.Lang == c;
-            }
-            menu.Items.Add(lang);
-
-            ToolStripMenuItem au = Item(menu.Items, Lang.T("autostart"), delegate
-            {
-                cfg.Autostart = !cfg.Autostart;
-                Autostart.Set(cfg.Autostart);
-                cfg.Save();
-            });
-            au.Checked = cfg.Autostart && Autostart.IsOn();
-            Item(menu.Items, Lang.T("w_about"), delegate { Ui.Open("about"); });
-            menu.Items.Add(new ToolStripSeparator());
-            Item(menu.Items, Lang.T("exit"), delegate { Exit(); });
+            refMsg = text; refErr = err; refAt = DateTime.Now;
+            if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View());
         }
 
-        void Info(string s)
-        {
-            ToolStripMenuItem i = new ToolStripMenuItem(s);
-            i.Enabled = false;
-            menu.Items.Add(i);
-        }
-
-        static ToolStripMenuItem Item(ToolStripItemCollection to, string text, EventHandler click)
-        {
-            ToolStripMenuItem i = new ToolStripMenuItem(text);
-            i.Click += click;
-            to.Add(i);
-            return i;
-        }
+        string RefNow { get { return (DateTime.Now - refAt).TotalSeconds < 12 ? refMsg : ""; } }
 
         public static string PollText(int sec)
         {
@@ -670,6 +823,7 @@ namespace MarstekTray
         {
             if (exiting) return;
             exiting = true;
+            Vsplyvashka.CloseAll();
             timer.Stop();
             tray.Visible = false;
             tray.Dispose();

@@ -24,6 +24,7 @@ namespace MarstekTray
         static byte[] page, favicon;
         public static TrayApp App;
         public static string View = "search";   // what the window was opened for: search | find | about
+        public static int ViewSeq;              // +1 on every Open: the open page follows the same menu item clicked again
 
         public static void Start(TrayApp app)
         {
@@ -63,6 +64,7 @@ namespace MarstekTray
         public static void Open(string view)
         {
             View = view;
+            ViewSeq++;
             if (IsOpen) return;   // the page polls the state and switches by itself
             string url = "http://127.0.0.1:" + srv.Port + "/";
             string edge = EdgePath();
@@ -76,7 +78,7 @@ namespace MarstekTray
                     using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
                     Rectangle wa = Screen.PrimaryScreen.WorkingArea;
                     int waW = (int)(wa.Width / scale), waH = (int)(wa.Height / scale);
-                    int w = Math.Min(840, waW - 40), h = Math.Min(620, waH - 30);
+                    int w = Math.Min(960, waW - 40), h = Math.Min(660, waH - 30);
                     int x = (int)(wa.Left / scale) + Math.Max(0, (waW - w) / 2), y = (int)(wa.Top / scale) + Math.Max(0, (waH - h) / 2);
                     ProcessStartInfo psi = new ProcessStartInfo(edge, "--app=" + url + " --user-data-dir=\"" + prof + "\" --no-first-run --no-default-browser-check" +
                         " --disable-features=Translate --window-size=" + w + "," + h + " --window-position=" + x + "," + y);
@@ -146,6 +148,18 @@ namespace MarstekTray
             return null;
         }
 
+        public const string BugForm = "https://forms.gle/iTHjGx9VbypUK4Lo8";
+
+        // the icon for the settings tile: the same drawing code as the tray icon, drawn right at the tile size in device pixels
+        // (48 CSS px x the screen scale), so it is sharp, not a 16 px icon stretched. The tray icon itself stays pixel-sharp at 16 / 20 / 24 px.
+        static readonly Dictionary<string, byte[]> previews = new Dictionary<string, byte[]>();
+
+        public static System.Drawing.Bitmap Preview(string key, int soc, bool light, int px)
+        {
+            px = Math.Max(32, Math.Min(144, px));
+            return Znachki.Draw(key, soc, false, true, 20, false, px, light);
+        }
+
         static void Handle(Req r, Resp s)
         {
             switch (r.Path)
@@ -161,6 +175,31 @@ namespace MarstekTray
                 case "/api/state":
                     s.Json(App.UiState());
                     return;
+                case "/api/icon":
+                    {
+                        // the icon preview for the settings — drawn by the same code as the real tray icon
+                        string key = r.Q["key"] ?? "";
+                        bool light = r.Q["light"] == "1";
+                        int soc = 67; int.TryParse(r.Q["soc"] ?? "67", out soc);
+                        // the tile size in device pixels (48 CSS px x the screen scale): drawn big and smooth, not a 16 px icon stretched
+                        int px = 96; int.TryParse(r.Q["px"] ?? "96", out px);
+                        string ck = key + "|" + light + "|" + px + "|" + soc;
+                        byte[] png;
+                        lock (previews)
+                            if (!previews.TryGetValue(ck, out png))
+                            {
+                                using (System.Drawing.Bitmap bmp = Preview(key, soc, light, px))
+                                using (MemoryStream ms = new MemoryStream())
+                                {
+                                    bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                                    png = ms.ToArray();
+                                }
+                                if (previews.Count > 200) previews.Clear();
+                                previews[ck] = png;
+                            }
+                        s.Bytes(200, "image/png", png);
+                        return;
+                    }
             }
             if (r.Method != "POST") return;
             Dictionary<string, object> b = r.JsonBody();
@@ -186,6 +225,23 @@ namespace MarstekTray
                     s.Json(App.ConnectManual(b.TryGetValue("ip", out v) ? Convert.ToString(v) : ""));   // probe runs on this request thread
                     return;
                 case "/api/closing":
+                    s.Json(new Dictionary<string, object>());
+                    return;
+                case "/api/set":
+                    {
+                        string key = b.TryGetValue("key", out v) ? Convert.ToString(v) : "";
+                        object raw = b.TryGetValue("value", out v) ? v : null;
+                        string val = raw is bool ? ((bool)raw ? "1" : "0") : Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture);
+                        bool ok = false;
+                        App.UiCall(delegate { ok = App.SetOption(key, val); });
+                        Dictionary<string, object> st = App.UiState();
+                        st["ok"] = ok;
+                        s.Json(st);
+                        return;
+                    }
+                case "/api/bug":
+                    // the bug report form (Google Forms, opens without sign-in) in the default browser; the address is fixed here, not taken from the page
+                    try { Process.Start(BugForm); } catch { }
                     s.Json(new Dictionary<string, object>());
                     return;
                 case "/api/log":

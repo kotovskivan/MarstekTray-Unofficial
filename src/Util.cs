@@ -21,7 +21,9 @@ namespace MarstekTray
         public const int SafePoll = 120, MinPoll = 10;
         public int Poll = SafePoll;
         public bool NotifyLow = true, NotifyBattery = true, Autostart = true;
+        public string Icon = "digits";   // the tray icon style (Znachki.Keys)
         public bool Existed;
+        public bool AutostartAsked;   // the first-run question «Start with Windows?» answered (an install from before it: counts as answered)
 
         public static string Dir
         {
@@ -49,6 +51,7 @@ namespace MarstekTray
             {
                 if (!File.Exists(FilePath)) return c;
                 c.Existed = true;
+                c.AutostartAsked = true;   // settings from an earlier run: autostart is already set up, do not ask
                 foreach (string raw in File.ReadAllLines(FilePath, Encoding.UTF8))
                 {
                     int eq = raw.IndexOf('=');
@@ -67,6 +70,8 @@ namespace MarstekTray
                         case "notify_low": c.NotifyLow = v != "0"; break;
                         case "notify_battery": c.NotifyBattery = v != "0"; break;
                         case "autostart": c.Autostart = v != "0"; break;
+                        case "autostart_asked": c.AutostartAsked = v != "0"; break;
+                        case "icon": if (Array.IndexOf(Znachki.Keys, v) >= 0) c.Icon = v; break;
                     }
                 }
             }
@@ -82,7 +87,7 @@ namespace MarstekTray
                 string[] lines = {
                     "# Marstek Tray (unofficial) settings",
                     "ip=" + Ip, "port=" + Port, "mac=" + Mac, "name=" + Name, "lang=" + Lang, "low=" + Low, "poll=" + Poll,
-                    "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0)
+                    "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0), "autostart_asked=" + (AutostartAsked ? 1 : 0), "icon=" + Icon
                 };
                 File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));
                 Existed = true;
@@ -264,6 +269,13 @@ namespace MarstekTray
             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             p.CloseFigure();
             return p;
+        }
+
+        // the chosen style (settings: Значок), like the taskbar (light / dark)
+        public static Icon Make(string key, int? soc, bool charging, bool discharging, int low, bool offline)
+        {
+            using (Bitmap b = Znachki.Draw(key, soc, charging, discharging, low, offline, TraySize, Znachki.LightTaskbar()))
+                return ToIcon(b);
         }
 
         public static Icon Make(int? soc, int low)

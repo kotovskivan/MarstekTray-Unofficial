@@ -1,5 +1,5 @@
 # Poll interval texts (4 languages: en uk pl de), merged into teksty-okna.py's T before writing Lang.cs.
-# Default every 2 minutes; less than 2 minutes only after a warning, at the user's own risk (tested on the author's own Venus A: 0 s hung it).
+# Vanya 02.12: default every 2 minutes; less than 2 minutes only after a warning, at the user's own risk (tested on Vanya's own Venus A: 0 s hung it).
 X = {}
 X["en"] = dict(w_poll_menu="Update every", w_poll_min="{0} min", w_poll_sec="{0} s", w_poll_rec="(recommended)", w_poll_more="More often — at your own risk…",
     w_risk_title="Ask the station more often than every 2 minutes?",
