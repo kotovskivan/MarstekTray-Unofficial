@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marstek Tray (unofficial)</title>
+<link rel="icon" href="/favicon.png">
+<style>
+:root {
+  --bg: #0e1014; --surface: #161a20; --surface2: #1c2129; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+  --text: #e9edf2; --mute: #98a2ad; --faint: #6b7480;
+  --accent: #2fbf5b; --accent-2: #7fe39a; --accent-ink: #06210f; --warn: #f2b632; --err: #ff6b6b;
+  --phone: #0a0c10; --screen: #1a1f27; --screen-row: #262c36;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-d: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --surface2: #eef1f5; --line: rgba(15,23,42,.08); --line2: rgba(15,23,42,.16);
+    --text: #12161c; --mute: #5b6571; --faint: #8a939e;
+    --accent: #1f9d48; --accent-2: #1f9d48; --accent-ink: #ffffff; --warn: #b7791f; --err: #d64545;
+    --phone: #1b1f26; --screen: #f3f5f8; --screen-row: #dde2e8;
+    color-scheme: light;
+  }
+}
+:lang(zh) { --font: "Microsoft YaHei UI", "Segoe UI", sans-serif; --font-d: "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+:lang(ja) { --font: "Yu Gothic UI", "Meiryo UI", "Segoe UI", sans-serif; --font-d: "Yu Gothic UI", "Segoe UI", sans-serif; }
+:lang(ko) { --font: "Malgun Gothic", "Segoe UI", sans-serif; --font-d: "Malgun Gothic", "Segoe UI", sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14.5px/1.5 var(--font); display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; }
+input, code { -webkit-user-select: text; user-select: text; }
+button { font: inherit; color: inherit; }
+
+/* header */
+header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 15px/1 var(--font-d); letter-spacing: .01em; }
+.brand svg { width: 22px; height: 22px; }
+.chip { font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); border: 1px solid var(--line2); border-radius: 999px; padding: 4px 8px; }
+header .sp { flex: 1; }
+.hbtn { background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; color: var(--mute); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.hbtn:hover { background: var(--surface2); color: var(--text); }
+select.lang { appearance: none; -webkit-appearance: none; background: var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2398a2ad' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 28px 6px 10px; font: inherit; cursor: pointer; }
+
+/* views */
+main { flex: 1; overflow: auto; padding: 26px 30px 30px; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.view { display: none; animation: in .28s ease both; }
+.view.on { display: block; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+h1 { font: 600 26px/1.2 var(--font-d); letter-spacing: -.01em; }
+h2 { font: 600 17px/1.3 var(--font-d); }
+.sub { color: var(--mute); margin-top: 6px; max-width: 60ch; }
+.center { min-height: calc(100vh - 140px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.center .sub { margin-left: auto; margin-right: auto; }
+
+/* radar */
+.radar { position: relative; width: 168px; height: 168px; margin-bottom: 26px; }
+.radar i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: ring 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+.radar i:nth-child(2) { animation-delay: .8s; } .radar i:nth-child(3) { animation-delay: 1.6s; }
+@keyframes ring { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+.radar .core { position: absolute; inset: 50px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line2); display: grid; place-items: center; }
+.radar .core svg { width: 34px; height: 34px; }
+
+/* found */
+.ok { width: 96px; height: 96px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; margin-bottom: 22px; animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.ok svg { width: 46px; height: 46px; }
+.ok path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s .25s ease forwards; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.big { font: 700 54px/1 var(--font-d); margin: 18px 0 4px; letter-spacing: -.02em; }
+.meta { color: var(--mute); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 10px 18px; border: 1px solid var(--line2); background: var(--surface2); cursor: pointer; font-weight: 600; transition: transform .08s, background .15s, border-color .15s; white-space: nowrap; }
+.btn:hover { border-color: var(--faint); } .btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn[disabled] { opacity: .5; pointer-events: none; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* help */
+.live { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 7px 12px 7px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--mute); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: beat 1.6s infinite; flex: none; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(47,191,91,.55); } 70% { box-shadow: 0 0 0 9px rgba(47,191,91,0); } 100% { box-shadow: 0 0 0 0 rgba(47,191,91,0); } }
+.why { margin: 22px 0 14px; color: var(--text); max-width: 64ch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-top: 12px; }
+.card .cap { display: flex; align-items: center; gap: 12px; }
+.card .cap .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; flex: none; }
+.card .cap .ic svg { width: 20px; height: 20px; }
+.card p { color: var(--mute); margin-top: 8px; }
+.steps { list-style: none; margin-top: 8px; }
+.step { display: grid; grid-template-columns: 34px 1fr 118px; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; }
+.num { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-2); display: grid; place-items: center; font: 700 14px/1 var(--font-d); }
+.step > div > b { display: block; font: 600 15px/1.3 var(--font-d); }
+.step > div > span { color: var(--mute); display: block; margin-top: 3px; }
+.step > div > span b { color: var(--text); font-weight: 600; }
+.step code, .tip code { font: 600 13px/1 Consolas, monospace; background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: var(--text); }
+.ill { width: 118px; height: 150px; }
+.more { margin-top: 18px; }
+.link { background: none; border: 0; color: var(--accent-2); cursor: pointer; font-weight: 600; padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; }
+.link svg { transition: transform .2s; }
+.link.open svg { transform: rotate(90deg); }
+.manual { display: none; }
+.manual.on { display: block; animation: in .25s ease both; }
+.ipline { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.ipline input { flex: 1; min-width: 200px; max-width: 280px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; font: 600 15px/1.2 Consolas, "Segoe UI", monospace; outline: none; }
+.ipline input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,191,91,.18); }
+.msg { margin-top: 10px; min-height: 1.5em; font-size: 13.5px; }
+.msg.err { color: var(--err); } .msg.ok { color: var(--accent-2); } .msg.busy { color: var(--mute); }
+.tip { color: var(--mute); font-size: 13px; margin-top: 6px; }
+.where { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.where ol { margin: 8px 0 0 20px; color: var(--mute); }
+.where li { margin: 6px 0; }
+.where li b { color: var(--text); font-weight: 600; }
+
+/* chooser */
+.list { margin-top: 18px; display: grid; gap: 10px; max-width: 520px; }
+.pick { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.pick:hover { border-color: var(--accent); }
+.pick svg { width: 28px; height: 28px; flex: none; }
+.pick small { color: var(--mute); display: block; }
+
+/* about */
+.facts { margin-top: 18px; display: grid; gap: 10px; max-width: 620px; }
+.fact { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.fact svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.fact span { color: var(--mute); }
+.ver { color: var(--faint); margin-top: 14px; font-size: 13px; }
+
+@media (max-width: 620px) { .step { grid-template-columns: 34px 1fr; } .ill { display: none; } main { padding: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg>
+    <span>Marstek Tray</span><span class="chip" id="unofficial">unofficial</span>
+  </div>
+  <div class="sp"></div>
+  <select class="lang" id="lang" aria-label="Language"></select>
+  <button class="hbtn" id="aboutBtn" title="About"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-t="w_about"></span></button>
+</header>
+
+<main>
+  <!-- searching -->
+  <section class="view" id="v-search">
+    <div class="center">
+      <div class="radar"><i></i><i></i><i></i><div class="core"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="1.6" width="5" height="2.4" rx="1" fill="currentColor"/><path d="M12.8 9.5l-3 4.6h2.3l-.9 4.1 3.2-5h-2.3z" fill="var(--accent)"/></svg></div></div>
+      <h1 data-t="w_search"></h1>
+      <p class="sub" data-t="w_search_sub"></p>
+    </div>
+  </section>
+
+  <!-- found -->
+  <section class="view" id="v-found">
+    <div class="center">
+      <div class="ok"><svg viewBox="0 0 48 48" fill="none"><path d="M13 25l7 7 15-16" stroke="var(--accent-ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h1 data-t="w_found"></h1>
+      <div class="big" id="fSoc"></div>
+      <div class="meta" id="fMeta"></div>
+      <p class="sub" data-t="w_found_sub" style="margin-top:14px"></p>
+      <div class="row" style="margin-top:22px; justify-content:center"><button class="btn primary" id="doneBtn" data-t="w_done"></button></div>
+    </div>
+  </section>
+
+  <!-- several stations -->
+  <section class="view" id="v-choose">
+    <h1 data-t="many"></h1>
+    <div class="list" id="chooseList"></div>
+  </section>
+
+  <!-- not found: help -->
+  <section class="view" id="v-help">
+    <h1 id="helpTitle" data-t="w_nf"></h1>
+    <div class="live"><span class="dot"></span><span data-t="w_live"></span></div>
+    <p class="why" data-t="w_why"></p>
+
+    <div class="card" id="bleCard" style="display:none">
+      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8-4 4V2l4 4-8 8" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2 data-t="w_ble"></h2></div>
+      <p data-t="w_ble_sub"></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="bleBtn" data-t="w_ble_btn"></button></div>
+      <div class="msg" id="bleMsg"></div>
+    </div>
+
+    <div class="card">
+      <div class="cap"><div class="ic"><svg viewBox="0 0 20 20" fill="none"><rect x="5.5" y="1.8" width="9" height="16.4" rx="2.2" stroke="var(--accent)" stroke-width="1.5"/><path d="M8.5 15.5h3" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg></div><h2 data-t="w_app"></h2></div>
+      <ol class="steps">
+        <li class="step"><div class="num">1</div><div><b data-t="s1t"></b><span data-h="s1d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="1"></svg></li>
+        <li class="step"><div class="num">2</div><div><b data-t="s2t"></b><span data-h="s2d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="2"></svg></li>
+        <li class="step"><div class="num">3</div><div><b data-t="s3t"></b><span data-h="s3d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="3"></svg></li>
+        <li class="step"><div class="num">4</div><div><b data-t="s4t"></b><span data-h="s4d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="4"></svg></li>
+        <li class="step"><div class="num">5</div><div><b data-t="s5t"></b><span data-h="s5d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="5"></svg></li>
+        <li class="step"><div class="num">6</div><div><b data-t="s6t"></b><span data-h="s6d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="6"></svg></li>
+      </ol>
+    </div>
+
+    <div class="more">
+      <button class="link" id="manualBtn"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5L6.5 5 3 8.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span data-t="w_manual"></span></button>
+      <div class="card manual" id="manual">
+        <p style="margin-top:0" data-t="w_manual_sub"></p>
+        <div class="ipline"><input id="ip" placeholder="192.168.1.50" spellcheck="false" autocomplete="off"><button class="btn primary" id="connectBtn" data-t="connect"></button></div>
+        <div class="tip" data-h="w_port"></div>
+        <div class="msg" id="ipMsg"></div>
+        <div class="where">
+          <h2 data-t="w_where"></h2>
+          <ol>
+            <li data-h="w_where1"></li>
+            <li data-h="w_where2"></li>
+            <li data-h="w_where3"></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- station already set: change -->
+  <section class="view" id="v-station">
+    <h1 data-t="w_current"></h1>
+    <div class="big" id="sSoc" style="margin-top:14px"></div>
+    <div class="meta" id="sMeta"></div>
+    <div class="row" style="margin-top:22px"><button class="btn" id="researchBtn" data-t="w_change"></button></div>
+  </section>
+
+  <!-- about -->
+  <section class="view" id="v-about">
+    <h1>Marstek Tray <span class="chip" style="vertical-align:middle" data-t="w_unoff_chip"></span></h1>
+    <div class="facts">
+      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.3" stroke="var(--warn)" stroke-width="1.5"/><path d="M9 5v5M9 12.6v.2" stroke="var(--warn)" stroke-width="1.7" stroke-linecap="round"/></svg><span data-t="w_unofficial"></span></div>
+      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2 9s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" stroke="var(--accent)" stroke-width="1.5"/><circle cx="9" cy="9" r="2.2" fill="var(--accent)"/></svg><span data-t="w_readonly"></span></div>
+      <div class="fact"><svg viewBox="0 0 18 18" fill="none"><path d="M2.5 8.5L9 3l6.5 5.5V15a1 1 0 01-1 1h-11a1 1 0 01-1-1z" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-t="w_privacy"></span></div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="logBtn" data-t="w_log"></button><button class="btn" id="backBtn" data-t="w_back"></button></div>
+    <p class="ver" id="ver"></p>
+  </section>
+</main>
+
+<script>
+"use strict";
+let S = null, view = null, forced = null, srvView = null, foundShown = false, closeTimer = null, manualOpen = false, busyIp = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// texts come from the app; <code>…</code> inside data-h texts is the only markup allowed
+const T = k => (S && S.t && S.t[k]) || "";
+const H = k => esc(T(k)).replace(/&lt;code&gt;(.*?)&lt;\/code&gt;/g, "<code>$1</code>").replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/g, "<b>$1</b>");
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+function texts() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = T(e.dataset.t); });
+  document.querySelectorAll("[data-h]").forEach(e => { e.innerHTML = H(e.dataset.h); });
+  $("unofficial").textContent = T("w_unoff_chip");
+  $("aboutBtn").title = T("w_about");
+  const sel = $("lang");
+  if (!sel.options.length) {
+    S.langs.forEach(l => { const o = document.createElement("option"); o.value = l.code; o.textContent = l.name; sel.appendChild(o); });
+  }
+  sel.value = S.langSetting;
+  sel.options[0].textContent = T("auto");
+  $("ver").textContent = "v" + S.version + " · MIT";
+}
+
+function show(v) {
+  if (view === v) return;
+  view = v;
+  document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
+  $("main") && 0;
+  document.querySelector("main").scrollTop = 0;
+}
+
+function stationText(st) { return st.model + " · " + st.ip; }
+
+function render() {
+  if (!S) return;
+  texts();
+  // the tray menu opened the window for "About" (or for searching): follow it
+  if (S.view !== srvView) { srvView = S.view; forced = S.view === "about" ? "about" : null; view = null; }
+  if (forced === "about") { show("about"); return; }
+  const st = S.station;
+  if (st && (foundShown || S.view === "search" || view === "search" || view === "help" || view === "choose")) {
+    if (!foundShown) {
+      foundShown = true;
+      closeTimer = setTimeout(() => closeWin(), 4500);
+    }
+    $("fSoc").textContent = st.soc != null ? st.pct : "";
+    $("fMeta").textContent = stationText(st);
+    show("found");
+    return;
+  }
+  if (st && S.view === "find") {
+    $("sSoc").textContent = st.soc != null ? st.pct : "—";
+    $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : "");
+    show("station");
+    return;
+  }
+  if (S.choices && S.choices.length > 1) {
+    const box = $("chooseList");
+    const sig = S.choices.map(c => c.ip).join(",");
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig; box.innerHTML = "";
+      S.choices.forEach(c => {
+        const b = document.createElement("button"); b.className = "pick";
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" stroke="var(--accent)" stroke-width="1.6"/><rect x="9.5" y="1.6" width="5" height="2.4" rx="1" fill="var(--accent)"/></svg><div><b>' + esc(c.model) + "</b><small>" + esc(c.ip) + (c.mac ? " · " + esc(c.mac) : "") + "</small></div>";
+        b.onclick = () => api("/api/use", { ip: c.ip });
+        box.appendChild(b);
+      });
+    }
+    show("choose");
+    return;
+  }
+  if (S.searches === 0) { show("search"); return; }
+  show("help");
+  $("bleCard").style.display = S.ble ? "" : "none";
+}
+
+async function poll() {
+  try { S = await api("/api/state"); render(); } catch (e) { }
+  setTimeout(poll, view === "found" ? 1500 : 1000);
+}
+
+function closeWin() {
+  api("/api/closing", {}).catch(() => { });
+  setTimeout(() => window.close(), 150);
+}
+
+$("doneBtn").onclick = () => { clearTimeout(closeTimer); closeWin(); };
+$("aboutBtn").onclick = () => { forced = forced === "about" ? null : "about"; view = null; render(); };
+$("backBtn").onclick = () => { forced = null; view = null; render(); };
+$("logBtn").onclick = () => api("/api/log", {});
+$("lang").onchange = async e => { S = await api("/api/lang", { code: e.target.value }); view = null; render(); };
+$("researchBtn").onclick = async () => { foundShown = false; S = await api("/api/research", {}); view = null; render(); };
+$("manualBtn").onclick = () => {
+  manualOpen = !manualOpen;
+  $("manual").classList.toggle("on", manualOpen); $("manualBtn").classList.toggle("open", manualOpen);
+  if (manualOpen) { setTimeout(() => { $("ip").focus(); $("manual").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 60); }
+};
+async function connect() {
+  if (busyIp) return;
+  const v = $("ip").value.trim(), m = $("ipMsg");
+  busyIp = true; $("connectBtn").disabled = true; m.className = "msg busy"; m.textContent = T("searching");
+  try {
+    const r = await api("/api/connect", { ip: v });
+    if (r.ok) { m.className = "msg ok"; m.textContent = r.text; }
+    else { m.className = "msg err"; m.textContent = r.text; }
+  } catch (e) { m.className = "msg err"; m.textContent = String(e); }
+  busyIp = false; $("connectBtn").disabled = false;
+}
+$("connectBtn").onclick = connect;
+$("ip").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+$("bleBtn").onclick = async () => {
+  const m = $("bleMsg"); $("bleBtn").disabled = true; m.className = "msg busy"; m.textContent = T("w_ble_busy");
+  try { const r = await api("/api/ble", {}); m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.text; } catch (e) { m.className = "msg err"; m.textContent = String(e); }
+  $("bleBtn").disabled = false;
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && forced) { forced = null; view = null; render(); } });
+document.addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
+
+/* step schemes: a phone drawn in lines — a scheme of the step, not a copy of the Marstek app */
+function phone(inner) {
+  return '<rect x="22" y="4" width="74" height="142" rx="13" fill="var(--phone)"/><rect x="26" y="10" width="66" height="130" rx="9" fill="var(--screen)"/>' +
+    '<rect x="50" y="13" width="18" height="3" rx="1.5" fill="var(--phone)"/>' + inner;
+}
+const A = "var(--accent)", R = "var(--screen-row)", M = "var(--faint)", TX = "var(--text)";
+const F = 'font-family="Segoe UI, sans-serif"';
+// a pulsing "tap here" mark
+const tap = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + A + '" opacity=".22"><animate attributeName="r" values="7;12;7" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="' + x + '" cy="' + y + '" r="4" fill="' + A + '"/>';
+const head = (title, gear) => '<path d="M33 25l-3 3 3 3" stroke="' + M + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+  '<text x="38" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>' + title + '</text>' +
+  (gear ? '<circle cx="82" cy="27.5" r="6.5" fill="' + R + '"/><g transform="translate(82 27.5)"><circle r="2.3" fill="none" stroke="' + TX + '" stroke-width="1.3"/>' +
+    [0, 60, 120, 180, 240, 300].map(a => '<rect x="-.8" y="-4.6" width="1.6" height="1.9" rx=".4" fill="' + TX + '" transform="rotate(' + a + ')"/>').join("") + '</g>' : '');
+const row = (y, w) => '<rect x="31" y="' + y + '" width="56" height="13" rx="4" fill="' + R + '"/><rect x="36" y="' + (y + 4.8) + '" width="' + (w || 26) + '" height="3.4" rx="1.7" fill="' + M + '"/>';
+const ILL = {
+  // 1: the station card in the app
+  1: phone('<text x="31" y="31" font-size="8" font-weight="600" fill="' + TX + '" ' + F + '>Marstek</text>' +
+    '<rect x="31" y="40" width="56" height="34" rx="7" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<rect x="36" y="47" width="16" height="13" rx="2" fill="var(--phone)"/><rect x="38" y="50" width="12" height="1.6" fill="' + M + '"/>' +
+    '<text x="56" y="53" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Venus A</text><rect x="56" y="57" width="20" height="2.6" rx="1.3" fill="' + M + '"/>' +
+    '<rect x="36" y="66" width="46" height="2.6" rx="1.3" fill="' + A + '"/>' + row(82, 30) + row(100, 22) + tap(70, 60)),
+  // 2: the station screen: gear at the top right
+  2: phone(head('Venus A', true) + '<rect x="31" y="40" width="56" height="22" rx="6" fill="' + R + '"/>' +
+    '<text x="35" y="54" font-size="8" font-weight="700" fill="' + TX + '" ' + F + '>100%</text><rect x="35" y="57" width="48" height="2" rx="1" fill="' + A + '"/>' +
+    '<path d="M42 104l17-14 17 14v18H42z" fill="none" stroke="' + M + '" stroke-width="1.4" stroke-linejoin="round"/><rect x="62" y="108" width="7" height="12" rx="1" fill="' + M + '"/>' +
+    '<path d="M44 96l15-12 15 12" stroke="' + M + '" stroke-width="1" fill="none" opacity=".6"/>' + tap(82, 27.5)),
+  // 3: settings, scrolled down: Local API switch
+  3: phone(head('', false) + row(38, 30) + row(56, 24) +
+    '<rect x="29" y="75" width="60" height="30" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<text x="34" y="87" font-size="7.4" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text>' +
+    '<rect x="70" y="80.5" width="14" height="8" rx="4" fill="' + A + '"/><circle cx="80" cy="84.5" r="3" fill="#fff"/>' +
+    '<rect x="34" y="93" width="44" height="2.4" rx="1.2" fill="' + M + '"/><text x="34" y="101" font-size="4.6" fill="' + A + '" ' + F + '>Open API</text>' +
+    row(111, 26) + tap(77, 84.5)),
+  // 4: the port line, 30000
+  4: phone(head('', false) + '<rect x="31" y="38" width="56" height="18" rx="5" fill="' + R + '"/>' +
+    '<text x="35" y="49.5" font-size="6.6" font-weight="700" fill="' + TX + '" ' + F + '>Local API</text><rect x="70" y="43" width="13" height="7.4" rx="3.7" fill="' + A + '"/><circle cx="79.4" cy="46.7" r="2.8" fill="#fff"/>' +
+    '<rect x="29" y="62" width="60" height="24" rx="6" fill="' + R + '" stroke="' + A + '" stroke-width="1.8"/>' +
+    '<rect x="34" y="70" width="16" height="3.4" rx="1.7" fill="' + M + '"/><text x="56" y="77" font-size="8" font-weight="700" fill="' + TX + '" font-family="Consolas, monospace">30000</text>' +
+    '<rect x="34" y="78.5" width="12" height="2.4" rx="1.2" fill="' + M + '" opacity=".6"/>' + row(94, 30) + row(112, 20)),
+  // 5: one router: station on 2.4 GHz Wi-Fi, PC by cable or Wi-Fi
+  5: '<g transform="translate(0 4)"><rect x="40" y="26" width="38" height="18" rx="4" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/>' +
+    '<path d="M46 26l-3-9M72 26l3-9" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="47" cy="35" r="1.8" fill="' + A + '"/><circle cx="53" cy="35" r="1.8" fill="' + A + '"/>' +
+    '<text x="59" y="14" font-size="7.5" font-weight="700" fill="' + A + '" text-anchor="middle" ' + F + '>2.4 GHz</text>' +
+    '<path d="M47 46L27 86" stroke="' + A + '" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M71 46l20 40" stroke="' + A + '" stroke-width="1.6"/>' +
+    '<rect x="13" y="88" width="28" height="42" rx="5" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><rect x="19" y="100" width="16" height="24" rx="2" fill="' + A + '"/>' +
+    '<rect x="72" y="92" width="40" height="28" rx="3" fill="var(--surface2)" stroke="' + M + '" stroke-width="1.6"/><path d="M85 124h14M92 120v4" stroke="' + M + '" stroke-width="1.6" stroke-linecap="round"/></g>',
+  // 6: done
+  6: '<g transform="translate(59 75)"><circle r="40" fill="' + A + '" opacity=".14"/><circle r="27" fill="' + A + '"/><path d="M-11 1l7 7 15-15" stroke="var(--accent-ink)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
+};
+document.querySelectorAll("svg[data-ill]").forEach(s => { s.innerHTML = ILL[s.dataset.ill]; });
+poll();
+</script>
+</body>
+</html>

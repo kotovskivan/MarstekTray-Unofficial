@@ -1,0 +1,17 @@
+#!/bin/bash
+# Marstek Tray (unofficial): csc из .NET Framework 4.x (есть в любой Windows 10/11) -> build/MarstekTray.exe
+# Как у Heat / Unbound (VirusTotal): -optimize-, -platform:x64, имя сборки без пробелов (= имя файла в -out).
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+NET=/c/Windows/Microsoft.NET/Framework64/v4.0.30319
+ICON=""
+[ -f "$HERE/res/app.ico" ] && [ "$NOICON" != "1" ] && ICON="-win32icon:$(cygpath -w "$HERE/res/app.ico")"
+OUTNAME="${OUTNAME:-MarstekTray}"
+mkdir -p "$HERE/build"
+MSYS_NO_PATHCONV=1 "$NET/csc.exe" -nologo -optimize- -platform:x64 -target:winexe $ICON $DEFINE \
+  -win32manifest:"$(cygpath -w "$HERE/src/app.manifest")" \
+  -out:"$(cygpath -w "$HERE/build/$OUTNAME.exe")" \
+  -resource:"$(cygpath -w "$HERE/web/index.html")",index.html \
+  -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll \
+  $(for f in "$HERE"/src/*.cs; do cygpath -w "$f"; done)
+ls -l "$HERE/build/$OUTNAME.exe"

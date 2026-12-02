@@ -1,0 +1,80 @@
+# Marstek Tray (unofficial)
+
+**English** · [Українська](README.uk.md)
+
+The charge of your Marstek home battery, right next to the Windows clock.
+
+> **Unofficial.** This is a free hobby app. It is not made, endorsed or supported by Marstek.
+
+![Tray icon: charge in percent, green / yellow / red](docs/icons.png)
+
+## What it does
+
+- Shows the charge in **%** as a tray icon: green, yellow below 50 %, red when low.
+- Hover or right-click: charging / discharging, grid, backup socket and solar power, last update.
+- Notifications: **Running on battery** (the charge starts going down) and **Low charge** (below 20 %; you can choose 10 / 20 / 30 / 50 %).
+- **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; it closes by itself when the station is found. Typing the IP is there too, as a last resort.
+- Starts with Windows, no admin rights needed. You can turn this off in the icon menu.
+- **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `Bat.GetStatus`). It never changes any setting of the station.
+- 14 languages. One small exe, no installer, nothing else to install (Windows 10 / 11; the window opens in Microsoft Edge, which is part of Windows).
+
+## 3 steps
+
+1. In the **Marstek app**: open your station → tap the **gear** at the top right → scroll down → turn on **Local API** (the port stays 30000).
+2. Download **[MarstekTray.exe](https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe)** and put it in a folder where it can stay (for example, Documents).
+3. Run it. If Windows says “Windows protected your PC”, click **More info → Run anyway** (the app is not code-signed).
+
+That's it: the app finds the station and the charge appears next to the clock. Don't see it? Windows may hide new icons under the **^** arrow — drag it out onto the taskbar.
+
+| Found it | Not found yet — help with pictures, still searching |
+|---|---|
+| ![Station found](docs/window-found.png) | ![Step-by-step help](docs/window-help.png) |
+
+## Which stations
+
+Stations that have Marstek's Local API: **Venus C, Venus E, Venus A, Venus D, Venus E mini** (as listed in Marstek's Local API document, Rev 3.1.2). Tested with a Venus A.
+The computer and the station must be connected to the same home network (not a guest Wi-Fi).
+
+Marstek's document warns that turning on the Local API *“may cause certain built-in features of the device to be disabled in order to prevent command conflicts”*. This app only reads, but the switch itself is in Marstek's app — check what it means for your model.
+
+## Icon menu
+
+| Item | What it does |
+|---|---|
+| Refresh now | Asks the station right away (normally once a minute) |
+| Find station / enter IP… | Opens the window: search again, or type the IP (`192.168.1.50`, or `192.168.1.50:49200` if you set another port in the Marstek app) |
+| Notifications | Running on battery, Low charge, low charge level |
+| Language | Automatic or one of 14 languages |
+| Start with Windows | On / off |
+| About | Version, what the app does and does not do, the log folder |
+| Exit | Closes the app |
+
+## “Station not found”?
+
+The window shows the same steps with pictures and keeps searching. In short:
+
+- **Local API is on** in the Marstek app (station → gear → scroll down → Local API, port 30000).
+- The station works only with **2.4 GHz** Wi-Fi, and the PC must be on **the same router** (cable or any of its Wi-Fi, not a guest network).
+- Last resort — **Enter the IP address manually** (at the bottom of the window). The IP is in the Marstek app: station → gear → the first item, Wi-Fi, shows `IP: 192.168.…`.
+- Tip: give the station a fixed IP in your router. If the IP changes anyway, the app looks for the same station again by itself.
+
+## Remove
+
+Right-click the icon → uncheck **Start with Windows** → **Exit**. Then delete `MarstekTray.exe`.
+Settings are in `%APPDATA%\MarstekTray`, the log in `%LOCALAPPDATA%\MarstekTray` — delete these folders too if you like.
+
+## Privacy
+
+The app talks only to your station, inside your home network (UDP). Its window is a local page served by the app itself on `127.0.0.1`. No internet, no cloud, no account, no telemetry.
+
+## How “Running on battery” works
+
+The station is asked once a minute. When the charge drops by 1 % (2 % near 100 %) and the next check confirms it, you get the notification — once, until the charge goes up again. With a big battery and a small load this can take some minutes after a power cut.
+
+## Build it yourself
+
+Uses only the C# compiler that comes with Windows (.NET Framework 4.x): `bash build.sh` (Git Bash) → `build/MarstekTray.exe`.
+
+## License
+
+[MIT](LICENSE). Marstek is a trademark of its owner. This project is not affiliated with Marstek.
