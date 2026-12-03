@@ -182,3 +182,9 @@ T["en"].update(f2d="The percentage right next to the clock — choose one of 10 
 T["uk"].update(f2d="Відсоток просто біля годинника — один з 10 значків на вибір у «Налаштуваннях». Натиснеш на значок — мережа, резервна розетка й сонце у віконці.", f6d="Без прав адміністратора. Один маленький exe, без інсталятора. При першому запуску спитає про автозапуск, потім — у «Налаштуваннях». Вихід — у меню значка.")
 T["pl"].update(f2d="Procent tuż przy zegarze — jedna z 10 ikon do wyboru w Ustawieniach. Kliknij ikonę: sieć, gniazdo awaryjne i słońce w małym okienku.", f6d="Bez uprawnień administratora. Jeden mały exe, bez instalatora. Przy pierwszym uruchomieniu zapyta o autostart, potem — w Ustawieniach. Wyjście — w menu ikony.")
 T["de"].update(f2d="Der Prozentwert direkt neben der Uhr — eines von 10 Symbolen zur Wahl in den Einstellungen. Ein Klick aufs Symbol: Netz, Notstromsteckdose und Sonne im kleinen Fenster.", f6d="Keine Adminrechte. Eine kleine exe, kein Installer. Beim ersten Start fragt es nach dem Autostart, später — in den Einstellungen. Beenden im Symbolmenü.")
+
+# 03.12: ссылки GitHub в шапке (nfs-own-music/github-shapka, Claude)
+T["en"].update(gh_code='Code', gh_code_t='Project code on GitHub', gh_me_t='Author on GitHub — kotovskivan')
+T["uk"].update(gh_code='Код', gh_code_t='Код проєкту на GitHub', gh_me_t='Автор на GitHub — kotovskivan')
+T["pl"].update(gh_code='Kod', gh_code_t='Kod projektu na GitHubie', gh_me_t='Autor na GitHubie — kotovskivan')
+T["de"].update(gh_code='Code', gh_code_t='Projektcode auf GitHub', gh_me_t='Autor auf GitHub — kotovskivan')

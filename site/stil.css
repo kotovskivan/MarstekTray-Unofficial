@@ -165,3 +165,11 @@ footer b { color: var(--mute); font-weight: 600; }
   .card { padding: 18px 16px; }
   .hs { padding-bottom: 40px; }
 }
+/* 03.12 (Ваня): ссылки на GitHub проекта и автора в шапке — один вид на всех сайтах NFS Own Music и Marstek Tray */
+.ghl{display:flex;align-items:center;gap:6px;flex:none}
+.ghl a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 11px;box-sizing:border-box;border:1px solid color-mix(in srgb,currentColor 26%,transparent);border-radius:2px;background:transparent;color:inherit;opacity:.82;text-decoration:none;font-size:12px;font-weight:600;line-height:1;letter-spacing:.06em;white-space:nowrap;transition:opacity .15s,border-color .15s}
+.ghl a:hover,.ghl a:focus-visible{opacity:1;border-color:currentColor;text-decoration:none}
+.ghl svg{width:16px;height:16px;flex:none}
+@media (max-width:760px){.ghl{gap:4px}.ghl a{width:32px;height:32px;padding:0}.ghl a span{display:none}}
+@media (max-width: 960px){.top .ghl{margin-left:auto}.top .ghl+.langs{margin-left:0}}
+@media (max-width: 620px){.top .langs a{padding:4px 7px}}
