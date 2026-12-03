@@ -523,7 +523,7 @@ const FOTO = (() => {
 
   /* ---------- Venus A  (фото: venus-a/marstek-4.png, Ваня: marstek-2026-12-02-vybor-A/venus-a-foto-realnoe.png; спереди = venus-e-pro/marstek-3.png) ----------
      корпус 504×210 (2,4 : 1), по бокам стойки на всю высоту (матовый алюминий), верхняя панель 34 %, светлый шов,
-     ряд GRID · BACKUP · BATTERY (длинная) · PV · WIFI на 17 %, черточка над BATTERY, MARSTEK на 83 %, ножки под внутренним краем стоек. */
+     ряд GRID · BACKUP · BATTERY (длинная) · PV · WIFI на 17 % (черточку над BATTERY убрали — Ваня 03.12: «лишняя»), MARSTEK на 83 %, ножки под внутренним краем стоек. */
   function venusA(o, pro) {
     const W = 504, H = 210, pw = 30, S = 72, l = litOf(o);
     return wrap(W, H + 28, pro ? "Venus E Pro" : "Venus A", I => {
@@ -536,7 +536,6 @@ const FOTO = (() => {
       [0, W - pw].forEach(x => {
         s += R(x, 0, pw, S, I.s, 4) + R(x, S + 4, pw, H - S - 4, I.s, 4);
       });
-      s += R(W / 2 - 9.5, 22.5, 19, 3.4, "#9fa1a5", 1.7) + R(W / 2 - 8, 23.3, 16, 1.8, "#e3e4e7", .9);
       s += leds(I, o, 34, [fx(W, .125, .17, "GRID"), fx(W, .21, .255, "BACKUP"), fx(W, .30, .71, "BATTERY"), fx(W, .75, .79, "PV"), fx(W, .835, .88, "WIFI")], 2,
         [l.grid, l.backup, 0, l.solar, l.wifi], 3.2, 6.4);
       s += logo(W / 2, 180, 19.5, "#e6e6e9", 1.1);
