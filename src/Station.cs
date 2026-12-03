@@ -18,6 +18,7 @@ namespace MarstekTray
         public string Mac = "";
         public string Ip = "";
         public int Port = Station.DefaultPort;
+        public int Ver;   // firmware, as the station names it in Marstek.GetDevice ("ver"); 0 = not known
 
         public string Model()
         {
@@ -54,14 +55,51 @@ namespace MarstekTray
         public bool Ok;
         public int Soc;
         public double? Grid, Backup, Solar, Battery, CapWh;
+        // ES.GetStatus counters, kWh (null = the station does not send it or sends 0)
+        public double? GridInKwh, GridOutKwh, PvKwh, LoadKwh;
         public string Mode;
         public DateTime At = DateTime.Now;
+    }
+
+    // Bat.GetStatus (asked rarely, firmware 150+ only)
+    class BatInfo
+    {
+        public double? Temp, RemainWh, RatedWh;
+        public bool? CanCharge, CanDischarge;
+        public DateTime At = DateTime.Now;
+    }
+
+    // PV.GetStatus (Venus A / D): one solar input
+    class PvInput
+    {
+        public int N;
+        public double Power, Volt, Amp;
+        public bool Work;
     }
 
     static class Station
     {
         public const int DefaultPort = 30000;
-        static readonly string[] ReadOnlyMethods = { "Marstek.GetDevice", "ES.GetStatus", "Bat.GetStatus", "ES.GetMode" };
+        static readonly string[] ReadOnlyMethods = { "Marstek.GetDevice", "ES.GetStatus", "Bat.GetStatus", "ES.GetMode", "PV.GetStatus" };
+        // Marstek's own library (aiomarstek, MIT; measured on Venus A v150 and Venus E 3.0): a request 0.5 s after an answer is lost, 1.5 s is always fine.
+        // One gate for all requests to stations: at least 1.5 s of silence after every exchange (answer or timeout).
+        public const int GapMs = 1500;
+        static readonly object gate = new object();
+        static DateTime lastExchange = DateTime.MinValue;
+        // Bat.GetStatus is suspected of resetting settings on firmware below 150 (taurgis issue #14): not sent there (and not when the firmware is unknown)
+        public const int BatMinVer = 150;
+        // Venus C / E 2.0: Local API and the CT meter share one Wi-Fi channel - frequent polling breaks Auto mode (taurgis);
+        // their firmware is safe from 156, not 150. Unknown names fall to the neutral box "venus-c-e" in Stancii, so the name itself is checked.
+        public static bool SharesCt(string name)
+        {
+            string n = (name ?? "").ToLowerInvariant().Replace(" ", "").Replace("-", "").Replace("_", "");
+            return (n.Contains("venusc") || n.Contains("venuse")) && Stancii.KeyFor(name) == "venus-c-e";
+        }
+        public static int MinGoodVer(string name) { return SharesCt(name) ? 156 : BatMinVer; }
+        // the firmware to pass to Read / Battery: 0 (= Bat.GetStatus not sent) when it is below the safe one for this model
+        public static int BatVer(string name, int ver) { return ver >= MinGoodVer(name) ? ver : 0; }
+        // stations that answered only a request sent FROM port 30000 (some firmwares answer to the listening port, not to the sender's)
+        static readonly HashSet<string> fromListenPort = new HashSet<string>();
         const int SIO_UDP_CONNRESET = unchecked((int)0x9800000C);
         static int nextId;
 
@@ -72,6 +110,14 @@ namespace MarstekTray
             try { s.IOControl(SIO_UDP_CONNRESET, new byte[] { 0, 0, 0, 0 }, null); } catch { }
             if (broadcast) s.EnableBroadcast = true;
             return s;
+        }
+
+        // the same request from local port 30000; null if the port is busy here (Home Assistant or another program on this PC) - then this is simply skipped
+        static Socket ListenPortSocket()
+        {
+            Socket s = NewSocket(false);
+            try { s.Bind(new IPEndPoint(IPAddress.Any, DefaultPort)); return s; }
+            catch (SocketException e) { Log.Write("port " + DefaultPort + " busy on this PC (" + e.SocketErrorCode + "): no second try from it"); s.Close(); return null; }
         }
 
         static byte[] Request(string method)
@@ -112,14 +158,48 @@ namespace MarstekTray
         }
 
         // One request -> the "result" object of the answer, or null (no answer / error answer).
+        // Requests go one at a time with GapMs of silence between them; a station known to answer only to port 30000 is asked from it.
         public static Dictionary<string, object> Ask(string ip, int port, string method, int timeoutMs)
+        {
+            bool listen;
+            lock (fromListenPort) listen = fromListenPort.Contains(ip);
+            return Ask(ip, port, method, timeoutMs, listen);
+        }
+
+        static Dictionary<string, object> Ask(string ip, int port, string method, int timeoutMs, bool fromListen)
+        {
+            lock (gate)
+            {
+                int wait = GapMs - (int)(DateTime.UtcNow - lastExchange).TotalMilliseconds;
+                if (wait > 0) Thread.Sleep(wait > GapMs ? GapMs : wait);
+                try { return AskNow(ip, port, method, timeoutMs, fromListen); }
+                finally { lastExchange = DateTime.UtcNow; }
+            }
+        }
+
+        // no answer from the usual (random) port: one try from port 30000; if that answers, keep asking this station from it
+        static Dictionary<string, object> AskFromListenPort(string ip, int port, string method, int timeoutMs)
+        {
+            lock (fromListenPort) if (fromListenPort.Contains(ip)) return null;
+            Dictionary<string, object> r = Ask(ip, port, method, timeoutMs, true);
+            if (r != null)
+            {
+                lock (fromListenPort) fromListenPort.Add(ip);
+                Log.Write(ip + " answers only from port " + DefaultPort + ": asking it from there now");
+            }
+            return r;
+        }
+
+        static Dictionary<string, object> AskNow(string ip, int port, string method, int timeoutMs, bool fromListen)
         {
             byte[] q = Request(method);
             IPAddress addr;
             if (!IPAddress.TryParse(ip, out addr)) return null;
             try
             {
-                using (Socket s = NewSocket(false))
+                Socket sock = fromListen ? ListenPortSocket() : NewSocket(false);
+                if (sock == null) return null;
+                using (Socket s = sock)
                 {
                     s.SendTo(q, new IPEndPoint(addr, port));
                     DateTime end = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -150,7 +230,6 @@ namespace MarstekTray
             }
         }
 
-        // ES.GetStatus (3 tries), then Bat.GetStatus (2 tries). Stations drop packets now and then.
         // work mode (Auto / UPS / Manual / Passive), as the Local API reports it — asked rarely (window open, every 5th poll); stations drop packets: 3 tries
         public static string Mode(string ip, int port)
         {
@@ -158,45 +237,115 @@ namespace MarstekTray
             {
                 object v = Get(Ask(ip, port, "ES.GetMode", 2000), "mode");
                 if (v != null) return Convert.ToString(v);
-                Thread.Sleep(400);
             }
             return null;
         }
 
-        public static Reading Read(string ip, int port)
+        // ES.GetStatus (3 tries, then once from port 30000), then Bat.GetStatus (2 tries) - only on firmware 150+. Stations drop packets now and then.
+        public static Reading Read(string ip, int port, int ver)
         {
-            for (int i = 0; i < 3; i++)
+            Dictionary<string, object> es = null;
+            for (int i = 0; i < 3 && !Num(es, "bat_soc").HasValue; i++) es = Ask(ip, port, "ES.GetStatus", 2000);
+            if (!Num(es, "bat_soc").HasValue) es = AskFromListenPort(ip, port, "ES.GetStatus", 2000);
+            double? soc = Num(es, "bat_soc");
+            if (soc.HasValue)
             {
-                Dictionary<string, object> es = Ask(ip, port, "ES.GetStatus", 2000);
-                double? soc = Num(es, "bat_soc");
-                if (soc.HasValue)
-                {
-                    Reading r = new Reading();
-                    r.Ok = true;
-                    r.Soc = Clamp(soc.Value);
-                    r.Grid = Num(es, "ongrid_power");
-                    r.Backup = Num(es, "offgrid_power");
-                    r.Solar = Num(es, "pv_power");
-                    r.Battery = Num(es, "bat_power");
-                    r.CapWh = Num(es, "bat_cap");
-                    return r;
-                }
-                Thread.Sleep(400);
+                Reading r = new Reading();
+                r.Ok = true;
+                r.Soc = Clamp(soc.Value);
+                r.Grid = Num(es, "ongrid_power");
+                r.Backup = Num(es, "offgrid_power");
+                r.Solar = Num(es, "pv_power");
+                r.Battery = Num(es, "bat_power");
+                r.CapWh = Num(es, "bat_cap");
+                // counters: grid / load in Wh, solar in 0.01 kWh (Rev 3.1.2); 0 = not counted on this firmware (Venus A v148: solar always 0) -> not shown
+                r.GridInKwh = Kwh(Num(es, "total_grid_input_energy"), 0.001);
+                r.GridOutKwh = Kwh(Num(es, "total_grid_output_energy"), 0.001);
+                r.PvKwh = Kwh(Num(es, "total_pv_energy"), 0.01);
+                r.LoadKwh = Kwh(Num(es, "total_load_energy"), 0.001);
+                return r;
             }
+            if (ver < BatMinVer) return new Reading();
             for (int i = 0; i < 2; i++)
             {
-                Dictionary<string, object> bat = Ask(ip, port, "Bat.GetStatus", 2000);
-                double? soc = Num(bat, "soc");
-                if (soc.HasValue)
+                double? bs = Num(Ask(ip, port, "Bat.GetStatus", 2000), "soc");
+                if (bs.HasValue)
                 {
                     Reading r = new Reading();
                     r.Ok = true;
-                    r.Soc = Clamp(soc.Value);
+                    r.Soc = Clamp(bs.Value);
                     return r;
                 }
-                Thread.Sleep(400);
             }
             return new Reading();
+        }
+
+        static double? Kwh(double? v, double k)
+        {
+            if (!v.HasValue || v.Value <= 0) return null;
+            return v.Value * k;
+        }
+
+        // battery details (temperature, Wh left, rated Wh) - firmware 150+ only; one try
+        public static BatInfo Battery(string ip, int port, int ver)
+        {
+            if (ver < BatMinVer) return null;
+            Dictionary<string, object> b = Ask(ip, port, "Bat.GetStatus", 2000);
+            if (b == null) return null;
+            BatInfo i = new BatInfo();
+            i.Temp = Num(b, "bat_temp");
+            i.RemainWh = Num(b, "bat_capacity");
+            i.RatedWh = Num(b, "rated_capacity");
+            object c = Get(b, "charg_flag"), d = Get(b, "dischrg_flag");
+            if (c is bool) i.CanCharge = (bool)c;
+            if (d is bool) i.CanDischarge = (bool)d;
+            if (i.Temp.HasValue && (i.Temp.Value < -40 || i.Temp.Value > 100)) i.Temp = null;
+            return i;
+        }
+
+        // solar inputs PV1-PV4 (Venus A / D only). Some firmwares send PV1 power 10 times too high (seen on 148.3 and 150.9):
+        // when volts x amps say it is 10x lower, it is divided by 10.
+        public static List<PvInput> Solar(string ip, int port)
+        {
+            Dictionary<string, object> r = Ask(ip, port, "PV.GetStatus", 2000);
+            if (r == null) return null;
+            List<PvInput> list = new List<PvInput>();
+            for (int n = 1; n <= 4; n++)
+            {
+                double? p = Num(r, "pv" + n + "_power");
+                if (!p.HasValue) continue;
+                PvInput x = new PvInput();
+                x.N = n;
+                x.Volt = Num(r, "pv" + n + "_voltage") ?? 0;
+                x.Amp = Num(r, "pv" + n + "_current") ?? 0;
+                x.Power = Math.Max(0, p.Value);
+                x.Power = FixX10(x.Power, x.Volt, x.Amp);
+                double? st = Num(r, "pv" + n + "_state");
+                x.Work = st.HasValue && st.Value == 1;
+                list.Add(x);
+            }
+            return list;
+        }
+
+        public static double FixX10(double power, double volt, double amp)
+        {
+            double vi = volt * amp;
+            if (vi > 5 && power / vi > 7 && power / vi < 13) return power / 10;
+            return power;
+        }
+
+        public static bool HasPvInputs(string name)
+        {
+            string n = (name ?? "").Replace(" ", "").ToLowerInvariant();
+            return n.StartsWith("venusa") || n.StartsWith("venusd");
+        }
+
+        // the firmware number by Marstek.GetDevice to this address (for stations saved before it was remembered)
+        public static int Firmware(string ip, int port)
+        {
+            Dictionary<string, object> r = Ask(ip, port, "Marstek.GetDevice", 2000);
+            double? v = Num(r, "ver");
+            return v.HasValue && v.Value > 0 && v.Value < 100000 ? (int)v.Value : 0;
         }
 
         static int Clamp(double v)
@@ -217,6 +366,7 @@ namespace MarstekTray
                     if (d != null) return d;
                 }
                 Dictionary<string, object> es = Ask(ip, port, "ES.GetStatus", 2000);
+                if (!Num(es, "bat_soc").HasValue && i == 1) es = AskFromListenPort(ip, port, "ES.GetStatus", 2000);
                 if (Num(es, "bat_soc").HasValue)
                 {
                     Device d = new Device();
@@ -235,6 +385,8 @@ namespace MarstekTray
             d.Port = port;
             d.Name = Convert.ToString(Get(r, "device")) ?? "";
             d.Mac = Convert.ToString(Get(r, "ble_mac")) ?? "";
+            double? ver = Num(r, "ver");
+            if (ver.HasValue && ver.Value > 0 && ver.Value < 100000) d.Ver = (int)ver.Value;
             if (src != null && src.Length > 0)
             {
                 int dash = src.LastIndexOf('-');

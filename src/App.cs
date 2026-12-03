@@ -25,6 +25,9 @@ namespace MarstekTray
 #if DEMO
         // demo build for showing the windows: the search never finds a station, settings in %TEMP%, no autostart
         const string Id = "Local\\MarstekTrayUnofficialDemo";
+#elif PROBA
+        // test build next to the installed program: real search and station, own settings in %TEMP%\MarstekTray-demo, no autostart / shortcut
+        const string Id = "Local\\MarstekTrayUnofficialProba";
 #else
         const string Id = "Local\\MarstekTrayUnofficial";
 #endif
@@ -136,8 +139,21 @@ namespace MarstekTray
             sb.AppendLine("stations found: " + f.Count);
             foreach (Device d in f)
             {
-                Reading r = Station.Read(d.Ip, d.Port);
-                sb.AppendLine("  " + d + " mac=" + d.Mac + " -> " + (r.Ok ? "soc " + r.Soc + "%, grid " + r.Grid + " W, backup " + r.Backup + " W, solar " + r.Solar + " W" : "no reading"));
+                Reading r = Station.Read(d.Ip, d.Port, Station.BatVer(d.Name, d.Ver));
+                sb.AppendLine("  " + d + " mac=" + d.Mac + " fw=" + d.Ver + " -> " + (r.Ok ? "soc " + r.Soc + "%, grid " + r.Grid + " W, backup " + r.Backup + " W, solar " + r.Solar + " W, cap " + r.CapWh + " Wh" : "no reading"));
+                if (r.Ok)
+                {
+                    sb.AppendLine("    counters kWh: grid in " + r.GridInKwh + ", grid out " + r.GridOutKwh + ", pv " + r.PvKwh + ", load " + r.LoadKwh);
+                    if (Station.HasPvInputs(d.Name))
+                    {
+                        List<PvInput> pv = Station.Solar(d.Ip, d.Port);
+                        if (pv == null) sb.AppendLine("    PV.GetStatus: no answer");
+                        else foreach (PvInput p in pv) sb.AppendLine("    PV" + p.N + ": " + p.Power + " W, " + p.Volt + " V, " + p.Amp + " A, work=" + p.Work);
+                    }
+                    BatInfo bi = Station.Battery(d.Ip, d.Port, Station.BatVer(d.Name, d.Ver));
+                    if (bi == null) sb.AppendLine("    Bat.GetStatus: " + (Station.BatVer(d.Name, d.Ver) == 0 ? "not asked (firmware " + d.Ver + " < " + Station.MinGoodVer(d.Name) + ")" : "no answer"));
+                    else sb.AppendLine("    battery: temp " + bi.Temp + " C, left " + bi.RemainWh + " Wh, rated " + bi.RatedWh + " Wh, charge " + bi.CanCharge + ", discharge " + bi.CanDischarge);
+                }
             }
             sb.AppendLine(bad == 0 ? "RESULT OK" : "RESULT ERRORS " + bad);
             File.WriteAllText(Path.Combine(dir, "selftest.txt"), sb.ToString(), new UTF8Encoding(false));
@@ -171,6 +187,14 @@ namespace MarstekTray
         int dir, fallingPolls;
         DateTime dirAt;
         bool batSent, lowSent;
+        // a lone 0 % right after a higher charge: firmwares send it now and then (aiomarstek keeps the old value until 0 repeats)
+        bool zeroOnce;
+        // rare extra reads: PV inputs (Venus A / D, not more than every ~2 min), battery details (firmware 150+, every 5 min), firmware once
+        List<PvInput> pvInputs;
+        DateTime pvAt = DateTime.MinValue, pvGot = DateTime.MinValue;
+        BatInfo batInfo;
+        DateTime batAt = DateTime.MinValue;
+        bool verAsked;
 
         public TrayApp(bool fromAutostart)
         {
@@ -221,7 +245,7 @@ namespace MarstekTray
 
         void Tick()
         {
-            if (cfg.HasStation) { if ((DateTime.Now - pollAt).TotalSeconds >= cfg.Poll - 1) Poll(); }
+            if (cfg.HasStation) { if ((DateTime.Now - pollAt).TotalSeconds >= EffPoll() - 1) Poll(); }
             else if (!Ui.IsOpen && (DateTime.Now - lastSearch).TotalMinutes >= 3) Search(false);
         }
 
@@ -236,11 +260,32 @@ namespace MarstekTray
             int port = cfg.Port;
             bool wantMode = mode == null || Ui.IsOpen || pollNo % 5 == 0;
             pollNo++;
+            int ver = cfg.Ver;
+            string name = cfg.Name;
+            bool wantVer = ver == 0 && !verAsked;
+            if (wantVer) verAsked = true;
+            bool wantPv = Station.HasPvInputs(cfg.Name) && (DateTime.Now - pvAt).TotalSeconds >= 110;
+            if (wantPv) pvAt = DateTime.Now;
+            bool wantBat = (DateTime.Now - batAt).TotalMinutes >= 5;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                Reading r = Station.Read(ip, port);
-                if (r.Ok && wantMode) { Thread.Sleep(300); r.Mode = Station.Mode(ip, port); }
-                Post(delegate { polling = false; if (r.Mode != null) mode = r.Mode; OnReading(r); });
+                // one request at a time, 1.5 s of silence between them (Station.Ask)
+                Reading r = Station.Read(ip, port, Station.BatVer(name, ver));
+                int newVer = r.Ok && wantVer ? Station.Firmware(ip, port) : 0;
+                int v = ver > 0 ? ver : newVer;
+                if (r.Ok && wantMode) r.Mode = Station.Mode(ip, port);
+                List<PvInput> pv = r.Ok && wantPv ? Station.Solar(ip, port) : null;
+                BatInfo bi = r.Ok && wantBat && Station.BatVer(name, v) > 0 ? Station.Battery(ip, port, v) : null;
+                Post(delegate
+                {
+                    polling = false;
+                    if (r.Mode != null) mode = r.Mode;
+                    if (newVer > 0 && cfg.HasStation && cfg.Ip == ip) { cfg.Ver = newVer; cfg.Save(); Log.Write("firmware " + newVer); }
+                    if (pv != null) { pvInputs = pv; pvGot = DateTime.Now; }
+                    if (r.Ok && wantBat && Station.BatVer(name, v) > 0) batAt = DateTime.Now;
+                    if (bi != null) batInfo = bi;
+                    OnReading(r);
+                });
             });
         }
 
@@ -254,6 +299,16 @@ namespace MarstekTray
             }
             if (r.Ok)
             {
+                if (r.Soc == 0 && last != null && last.Soc >= 10 && !zeroOnce)
+                {
+                    zeroOnce = true;
+                    Log.Write("0 % right after " + last.Soc + " %: kept the old value until 0 repeats");
+                    r.Soc = last.Soc;
+                }
+                else if (r.Soc != 0) zeroOnce = false;
+                // Venus A v148 sends pv_power 0 always: the sum of the PV inputs instead (when they are fresh)
+                double pvSum = PvSum();
+                if ((r.Solar ?? 0) <= 0 && pvSum > 0) r.Solar = pvSum;
                 if (fails >= 3) Log.Write("station answers again: " + cfg.Ip);
                 fails = 0;
                 last = r;
@@ -289,6 +344,7 @@ namespace MarstekTray
                         Log.Write("station moved: " + cfg.Ip + " -> " + hit.Ip);
                         cfg.Ip = hit.Ip;
                         cfg.Port = hit.Port;
+                        if (hit.Ver > 0) cfg.Ver = hit.Ver;
                         cfg.Save();
                         Poll();
                     }
@@ -325,8 +381,11 @@ namespace MarstekTray
             cfg.Port = d.Port;
             cfg.Mac = d.Mac;
             cfg.Name = d.Name;
+            cfg.Ver = d.Ver;
             cfg.Save();
-            Log.Write("station: " + d + " mac=" + d.Mac);
+            Log.Write("station: " + d + " mac=" + d.Mac + " fw=" + d.Ver);
+            pvInputs = null; batInfo = null; verAsked = false; zeroOnce = false;
+            pvAt = batAt = DateTime.MinValue;
             last = null;
             fails = 0;
             lastSoc = peak = null;
@@ -369,7 +428,7 @@ namespace MarstekTray
             d["searching"] = searching;
             d["searches"] = searches;
             d["ble"] = false;
-            d["poll"] = cfg.Poll;
+            d["poll"] = EffPoll();
             d["notifyBattery"] = cfg.NotifyBattery;
             d["notifyLow"] = cfg.NotifyLow;
             d["low"] = cfg.Low;
@@ -380,7 +439,8 @@ namespace MarstekTray
             List<object> icons = new List<object>();
             foreach (string k in Znachki.Keys) icons.Add(Pair(k, Znachki.Name(k, Lang.Current)));
             d["icons"] = icons;
-            d["pollText"] = PollText(cfg.Poll);
+            d["pollText"] = PollText(EffPoll());
+            d["ctShared"] = cfg.HasStation && Station.SharesCt(cfg.Name);
             if (cfg.HasStation)
             {
                 Dictionary<string, object> s = new Dictionary<string, object>();
@@ -399,8 +459,15 @@ namespace MarstekTray
                 s["backup"] = last != null ? (object)last.Backup : null;
                 s["solar"] = last != null ? (object)last.Solar : null;
                 s["battery"] = last != null ? (object)last.Battery : null;
-                s["cap"] = last != null && last.CapWh.HasValue ? (object)Math.Round(last.CapWh.Value / 1000.0, 2) : null;
-                s["left"] = last != null && last.CapWh.HasValue ? (object)Math.Round(last.CapWh.Value * last.Soc / 100000.0, 2) : null;
+                double? capWh = CapWh();
+                s["cap"] = capWh.HasValue ? (object)Math.Round(capWh.Value / 1000.0, 2) : null;
+                double? leftWh = LeftWh();
+                s["left"] = leftWh.HasValue ? (object)Math.Round(leftWh.Value / 1000.0, 2) : null;
+                s["fw"] = cfg.Ver > 0 ? (object)cfg.Ver : null;
+                s["fwOld"] = cfg.Ver > 0 && cfg.Ver < Station.MinGoodVer(cfg.Name);
+                s["temp"] = batInfo != null && batInfo.Temp.HasValue && (DateTime.Now - batInfo.At).TotalMinutes < 20 ? (object)Math.Round(batInfo.Temp.Value, 1) : null;
+                s["energy"] = Energy();
+                s["pv"] = PvList();
                 s["mode"] = mode;
                 s["canRefresh"] = !polling && (DateTime.Now - pollAt).TotalSeconds >= 30;
                 s["refMsg"] = RefNow;
@@ -435,6 +502,7 @@ namespace MarstekTray
         {
             Log.Write("search again from the window (was " + cfg.Ip + ")");
             cfg.Ip = cfg.Mac = cfg.Name = "";
+            cfg.Ver = 0;
             cfg.Port = Station.DefaultPort;
             cfg.Save();
             last = null;
@@ -548,22 +616,100 @@ namespace MarstekTray
             flowLog.RemoveAll(delegate(KeyValuePair<DateTime, double> x) { return (now - x.Key).TotalMinutes > 10.5; });
         }
 
-        // «до повної ≈ 1 год 05 хв» / «вистачить на ≈ 7 год 40 хв» / «майже повна» / ""
+        // «до повної ≈ 1 год 05 хв» / «вистачить на ≈ 7 год 40 хв» / «майже повна» / «майже порожня» / ""
+        // Idea from taurgis/has-marstek-local-api (idea only, own code): stop at the discharge floor (DOD 88 % -> 12 %; Rev 3.1.2 can not read DOD, so 88 % by default),
+        // conversion loss 0.93, own use of the station ~20 W. Rough by nature (up to ~12 % off at 100 W), hence the sign of approximation.
+        const double FloorPct = 12, Eff = 0.93, SelfW = 20;
         string Eta()
         {
-            if (last == null || !last.CapWh.HasValue || flowLog.Count == 0 || Offline) return "";
+            double? capWh = CapWh();
+            if (last == null || !capWh.HasValue || flowLog.Count == 0 || Offline) return "";
             double avg = 0;
             foreach (KeyValuePair<DateTime, double> x in flowLog) avg += x.Value;
             avg /= flowLog.Count;
             string tc = TrendCode();
-            double cap = last.CapWh.Value;
+            double cap = capWh.Value;
             if (tc == "charging" && avg > 20)
             {
                 if (last.Soc >= 98) return Lang.T("w_a_almost");
-                return Lang.T("w_a_eta_full").Replace("{0}", Dur(cap * (100 - last.Soc) / 100.0 / avg));
+                double into = avg * Eff - SelfW;   // W that really goes into the cells
+                if (into < 10) return "";
+                return Lang.T("w_a_eta_full").Replace("{0}", Dur(cap * (100 - last.Soc) / 100.0 / into));
             }
-            if (tc == "discharging" && avg < -20) return Lang.T("w_a_eta_empty").Replace("{0}", Dur(cap * last.Soc / 100.0 / -avg));
+            if (tc == "discharging" && avg < -20)
+            {
+                if (last.Soc <= FloorPct + 1) return Lang.T("w_t5_empty_soon");
+                double drain = -avg / Eff + SelfW;  // W taken from the cells
+                return Lang.T("w_a_eta_empty").Replace("{0}", Dur(cap * (last.Soc - FloorPct) / 100.0 / drain));
+            }
             return "";
+        }
+
+        // total capacity: ES.GetStatus bat_cap, else Bat.GetStatus rated_capacity
+        double? CapWh()
+        {
+            if (last != null && last.CapWh.HasValue && last.CapWh.Value > 0) return last.CapWh;
+            if (batInfo != null && batInfo.RatedWh.HasValue && batInfo.RatedWh.Value > 0) return batInfo.RatedWh;
+            return null;
+        }
+
+        // energy left: Bat.GetStatus bat_capacity when it fits the charge (some firmwares send it in 10 Wh steps -> x10), else capacity x charge
+        double? LeftWh()
+        {
+            double? cap = CapWh();
+            if (last == null || !cap.HasValue) return null;
+            double expect = cap.Value * last.Soc / 100.0;
+            if (batInfo != null && batInfo.RemainWh.HasValue && (DateTime.Now - batInfo.At).TotalMinutes < 20 && expect > 100)
+            {
+                double rw = batInfo.RemainWh.Value;
+                if (Math.Abs(rw - expect) <= expect * 0.25) return rw;
+                if (Math.Abs(rw * 10 - expect) <= expect * 0.25) return rw * 10;
+            }
+            return expect;
+        }
+
+        // counters since the station started counting, kWh; only the ones the station really fills (0 = not counted on this firmware)
+        List<object> Energy()
+        {
+            List<object> l = new List<object>();
+            if (last == null) return l;
+            AddKwh(l, "w_t5_grid_in", last.GridInKwh);
+            AddKwh(l, "w_t5_grid_out", last.GridOutKwh);
+            AddKwh(l, "w_t5_pv_total", last.PvKwh);
+            AddKwh(l, "w_t5_load_total", last.LoadKwh);
+            return l;
+        }
+
+        static void AddKwh(List<object> l, string key, double? kwh)
+        {
+            if (!kwh.HasValue || kwh.Value <= 0) return;
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["k"] = Lang.T(key);
+            d["v"] = Math.Round(kwh.Value, kwh.Value < 100 ? 1 : 0);
+            l.Add(d);
+        }
+
+        // PV inputs with power right now (fresh: last 6 min); empty when nothing is on the inputs
+        List<object> PvList()
+        {
+            List<object> l = new List<object>();
+            if (pvInputs == null || (DateTime.Now - pvGot).TotalMinutes > 6) return l;
+            foreach (PvInput p in pvInputs)
+            {
+                if (p.Power < 1) continue;
+                Dictionary<string, object> d = new Dictionary<string, object>();
+                d["n"] = p.N; d["w"] = Math.Round(p.Power); d["v"] = Math.Round(p.Volt, 1); d["a"] = Math.Round(p.Amp, 1);
+                l.Add(d);
+            }
+            return l;
+        }
+
+        double PvSum()
+        {
+            if (pvInputs == null || (DateTime.Now - pvGot).TotalMinutes > 6) return 0;
+            double sum = 0;
+            foreach (PvInput p in pvInputs) sum += p.Power;
+            return sum;
         }
 
         static string Dur(double hours)
@@ -794,6 +940,9 @@ namespace MarstekTray
 
         string RefNow { get { return (DateTime.Now - refAt).TotalSeconds < 12 ? refMsg : ""; } }
 
+        // Venus C / E 2.0: never faster than 2 min, even if settings.ini says so (saved before, or another station)
+        int EffPoll() { return cfg.HasStation && Station.SharesCt(cfg.Name) && cfg.Poll < Config.SafePoll ? Config.SafePoll : cfg.Poll; }
+
         public static string PollText(int sec)
         {
             return sec >= 60 && sec % 60 == 0 ? Lang.F("w_poll_min", sec / 60) : Lang.F("w_poll_sec", sec);
@@ -804,6 +953,7 @@ namespace MarstekTray
         {
             if (sec < Config.MinPoll) return false;
             if (sec < Config.SafePoll && !accepted) return false;
+            if (sec < Config.SafePoll && cfg.HasStation && Station.SharesCt(cfg.Name)) return false;   // Venus C / E 2.0: not faster than 2 min
             cfg.Poll = sec;
             cfg.Save();
             Log.Write("poll every " + sec + " s" + (sec < Config.SafePoll ? " (below 2 min, accepted the risk)" : ""));

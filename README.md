@@ -20,8 +20,10 @@ The charge of your Marstek home battery, right next to the Windows clock.
 - Notifications: **Running on battery** (the charge starts going down) and **Low charge** (below 20 %; you can choose 10 / 20 / 30 / 50 %).
 - **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; as soon as the station is found, it shows its data. Typing the IP is there too, as a last resort.
 - Charging / running on battery is shown right away, with the time to full or how long the charge lasts.
+- Battery temperature and energy left (firmware 150+), totals from / to the grid, solar and backup socket; sun per input PV1 … PV4 on Venus A / D.
+- Gentle on the station: one request at a time with a 1.5 s pause. If the station stops answering, the window says what to do (firmware, Local API, port 30000).
 - On the first start it asks whether to start with Windows; no admin rights needed. Autostart, notifications, language, the icon — in **Settings** (the gear in the window or the flyout).
-- **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `Bat.GetStatus`). It never changes any setting of the station.
+- **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `ES.GetMode`, `Bat.GetStatus`, `PV.GetStatus`). It never changes any setting of the station.
 - 4 languages: English, Ukrainian, Polish, German. One small exe, no installer, nothing else to install (Windows 10 / 11; the window opens in Microsoft Edge, which is part of Windows).
 
 ## 3 steps

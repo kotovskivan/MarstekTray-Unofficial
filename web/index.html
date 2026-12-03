@@ -133,6 +133,16 @@ code { font: 600 13px/1 Consolas, monospace; background: var(--ctl); border: 1px
 .flow .val.off { fill: var(--t3); }
 .facts { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 13px; color: var(--t3); }
 .facts b { font-weight: 400; color: var(--t1); margin-left: 6px; }
+.facts .br { flex-basis: 100%; height: 0; }
+.flow .pvin { font: 400 12px var(--font); fill: var(--t2); }
+/* станция не отвечает: что делать (вместо схемы) */
+.lost { position: absolute; left: 0; top: 128px; width: 560px; }
+.lost h2 { font-size: 16px; line-height: 22px; margin: 0 0 6px; }
+.lost p { margin: 6px 0 0; color: var(--t2); }
+.fwold { color: var(--warn); margin-top: 8px; font-size: 13px; }
+.lostinfo { margin: 18px 0 8px; padding: 14px 18px; background: var(--layer); border: 1px solid var(--layer-line); border-radius: 6px; }
+.lostinfo h2 { font-size: 15px; line-height: 20px; margin: 0; }
+.lostinfo p { margin: 6px 0 0; color: var(--t2); }
 
 /* поиск */
 .search { display: grid; grid-template-columns: 380px 1fr; gap: 36px; align-items: center; height: 100%; }
@@ -273,6 +283,7 @@ select.combo option { background: var(--fly); color: var(--t1); }
         <li class="step"><div class="num">6</div><div><b data-t="s6t"></b><span data-h="s6d"></span></div><svg class="ill" viewBox="0 0 118 150" data-ill="6"></svg></li>
       </ol>
     </div>
+    <div class="lostinfo"><h2 data-t="w_t5_help_t"></h2><p data-t="w_t5_lost_1"></p><p data-t="w_t5_lost_2"></p><p data-t="w_t5_lost_3"></p></div>
     <div id="helpSlot"></div>
   </section>
 
@@ -287,13 +298,14 @@ select.combo option { background: var(--fly); color: var(--t1); }
       <div class="rest" id="mRest"></div>
     </div>
     <svg class="flow" id="mFlow" viewBox="0 0 904 400"></svg>
+    <div class="lost caution" id="mLost" hidden><span class="i">!</span><div><h2 data-t="w_t5_lost_t"></h2><p data-t="w_t5_lost_1"></p><p data-t="w_t5_lost_2"></p><p data-t="w_t5_lost_3"></p></div></div>
     <div class="facts" id="mFacts"></div>
   </section>
 
   <!-- твоя станція: назад / шукати заново / ввести IP -->
   <section class="view" id="v-station">
     <h1 data-t="w_current"></h1>
-    <div class="cur"><div class="pic" id="cPic"></div><div><div class="pct" id="sSoc"></div><div class="meta" id="sMeta"></div></div></div>
+    <div class="cur"><div class="pic" id="cPic"></div><div><div class="pct" id="sSoc"></div><div class="meta" id="sMeta"></div><div class="fwold" id="sFwOld" hidden></div></div></div>
     <div id="stSlot"></div>
   </section>
 
@@ -301,6 +313,7 @@ select.combo option { background: var(--fly); color: var(--t1); }
   <section class="view" id="v-interval">
     <h1 data-t="w_risk_title"></h1>
     <div class="caution"><span class="i">!</span><div><p data-t="w_risk_text"></p><p class="resp" data-t="w_risk_resp"></p></div></div>
+    <div class="caution" id="riskCt" hidden><span class="i">!</span><div><p data-t="w_t5_ct"></p></div></div>
     <div class="opts" id="riskOpts"></div>
     <label class="chk"><input type="checkbox" id="riskOk"><span data-t="w_risk_accept"></span></label>
     <div class="msg" id="riskMsg"></div>
@@ -1009,7 +1022,8 @@ function render() {
   }
   if (st && forced === "change") {
     $("sSoc").innerHTML = pctHtml(st);
-    $("sMeta").textContent = stationText(st) + (st.status ? " · " + st.status : "");
+    $("sMeta").textContent = stationText(st) + (st.fw ? " · " + T("w_t5_fw") + " " + st.fw : "") + (st.status ? " · " + st.status : "");
+    $("sFwOld").hidden = !st.fwOld; $("sFwOld").textContent = st.fwOld ? T("w_t5_fw_old").replace("{0}", st.fw) : "";
     if ($("cPic").dataset.sig !== st.modelKey + st.soc + st.trend) { $("cPic").dataset.sig = st.modelKey + st.soc + st.trend; $("cPic").innerHTML = pic(st, "cur", { crop: true }); }
     show("station"); return;
   }
@@ -1057,7 +1071,7 @@ function flowSVG(st) {
   const X0 = 452 - bw / 2, Y0 = 46 + (270 - bh) / 2, X1 = X0 + bw;
   const top = Y0 + bh * .26, low = Y0 + bh * .62;
   const lines = [
-    { k: T("solar"), v: st.solar, y: top, x1: 112, x2: X0 - 4, out: false },
+    { k: T("solar"), v: st.solar, y: top, x1: 112, x2: X0 - 4, out: false, pv: st.pv },
     { k: T("grid"), v: st.gridIn != null ? st.gridIn : st.grid, y: low, x1: 112, x2: X0 - 4, out: (st.gridIn != null ? st.gridIn : 0) < 0 },
     { k: T("backup"), v: st.backup, y: low, x1: X1 + 4, x2: 746, out: true, right: true }
   ];
@@ -1074,6 +1088,8 @@ function flowSVG(st) {
     const tx = l.right ? 760 : 0;
     s += '<text class="lb" x="' + tx + '" y="' + (l.y - 8) + '">' + esc(l.k) + '</text>';
     s += '<text class="val' + (on ? "" : " off") + '" x="' + tx + '" y="' + (l.y + 19) + '">' + W(l.v) + '</text>';
+    // сонце по входам (Venus A / D): «PV1 320 W · PV2 280 W», только входы, на которых что-то есть
+    if (l.pv && l.pv.length) s += '<text class="pvin" x="' + tx + '" y="' + (l.y + 38) + '">' + esc(l.pv.map(p => "PV" + p.n + " " + W(p.w)).join(" · ")) + '</text>';
   });
   return s;
 }
@@ -1091,10 +1107,18 @@ function dash(st) {
   pr.classList.toggle("low", st.soc != null && st.soc < 50 && st.soc >= 20); pr.classList.toggle("crit", st.soc != null && st.soc < 20);
   $("mRest").textContent = st.cap != null && st.left != null ? (st.trend === "charging" ? T("w_a_charged") : T("w_a_left")).replace("{0}", num(st.left)).replace("{1}", num(st.cap)) + (st.eta ? " · " + st.eta : "") : "";
   // схему перерисовывать только когда данные поменялись (иначе анимация BATTERY сбрасывается каждую секунду)
-  const sig = [S.lang, st.modelKey, st.soc, st.trend, st.grid, st.gridIn, st.backup, st.solar, st.online].join("|");
+  const sig = [S.lang, st.modelKey, st.soc, st.trend, st.grid, st.gridIn, st.backup, st.solar, st.online, JSON.stringify(st.pv || [])].join("|");
   if (sig !== flowSig) { flowSig = sig; $("mFlow").innerHTML = flowSVG(st); }
-  $("mFacts").innerHTML = "<span>" + esc(T("w_d_mode")) + "<b>" + esc(st.mode || "—") + "</b></span><span>IP<b>" + esc(st.ip) + "</b></span><span>" +
-    esc(T("w_a_asks")) + "<b>" + esc(T("w_a_every").replace("{0}", S.pollText || "")) + "</b></span>";
+  // станция пропала: вместо схемы — что делать (прошивка, Local API, порт 30000)
+  const lost = !st.online && !!st.updated;
+  $("mLost").hidden = !lost; $("mFlow").style.visibility = lost ? "hidden" : "";
+  const fact = (k, v) => "<span>" + esc(k) + "<b>" + esc(v) + "</b></span>";
+  const dec = v => S.lang === "en" ? String(v) : String(v).replace(".", ",");
+  let fx = fact(T("w_d_mode"), st.mode || "—") + fact("IP", st.ip) + fact(T("w_a_asks"), T("w_a_every").replace("{0}", S.pollText || ""));
+  if (st.temp != null) fx += fact(T("w_t5_temp"), dec(st.temp) + " " + T("w_t5_c"));
+  if (st.fw) fx += fact(T("w_t5_fw"), String(st.fw));
+  if (st.energy && st.energy.length) fx += '<i class="br"></i>' + st.energy.map(e => fact(e.k, dec(e.v) + " " + T("w_t5_kwh"))).join("");
+  $("mFacts").innerHTML = fx;
   $("cRefresh").disabled = false;   // always answers
   const rm = $("refMsg"); rm.textContent = view === "main" ? (st.refMsg || "") : ""; rm.classList.toggle("err", !!st.refErr);
 }
@@ -1164,6 +1188,9 @@ let riskSec = 0;
 function fmtPoll(sec) { return sec >= 60 && sec % 60 === 0 ? T("w_poll_min").replace("{0}", sec / 60) : T("w_poll_sec").replace("{0}", sec); }
 function riskRender() {
   const box = $("riskOpts");
+  // Venus C / E 2.0: Local API and the CT meter share one Wi-Fi channel - no faster polling, only the explanation
+  const ct = !!S.ctShared;
+  $("riskCt").hidden = !ct; box.hidden = ct; $("riskOk").closest("label").hidden = ct; $("cRiskSet").hidden = ct;
   if (box.dataset.lang !== S.lang) {
     box.dataset.lang = S.lang; box.innerHTML = "";
     [60, 30, 10].forEach(sec => { const b = document.createElement("button"); b.className = "btn opt"; b.dataset.sec = sec; b.textContent = fmtPoll(sec);

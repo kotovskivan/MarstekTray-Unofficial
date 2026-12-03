@@ -196,6 +196,10 @@ for _c in X:
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "teksty-a.py"), encoding="utf-8").read())
 for _c in A:
     T[_c].update(A[_c])
+# top-5 from the HACS review (teksty-top5.py next to this file)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "teksty-top5.py"), encoding="utf-8").read())
+for _c in F:
+    T[_c].update(F[_c])
 codes = ["en", "uk", "pl", "de"]
 keys = list(T["en"].keys())
 for c in codes:

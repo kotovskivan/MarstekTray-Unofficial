@@ -17,6 +17,7 @@ namespace MarstekTray
     {
         public string Ip = "", Mac = "", Name = "", Lang = "auto";
         public int Port = Station.DefaultPort, Low = 20;
+        public int Ver;   // station firmware ("ver" of Marstek.GetDevice); 0 = not known yet
         // how often the station is asked, seconds. Default 2 min (tested on the author's own Venus A: 0 s hung the station, 2 min is fine)
         public const int SafePoll = 120, MinPoll = 10;
         public int Poll = SafePoll;
@@ -27,7 +28,7 @@ namespace MarstekTray
 
         public static string Dir
         {
-#if DEMO
+#if DEMO || PROBA
             get { return Path.Combine(Path.GetTempPath(), "MarstekTray-demo"); }
 #else
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MarstekTray"); }
@@ -63,6 +64,7 @@ namespace MarstekTray
                         case "ip": c.Ip = v; break;
                         case "port": if (int.TryParse(v, out n) && n > 0 && n < 65536) c.Port = n; break;
                         case "mac": c.Mac = v; break;
+                        case "ver": if (int.TryParse(v, out n) && n > 0) c.Ver = n; break;
                         case "name": c.Name = v; break;
                         case "lang": c.Lang = v; break;
                         case "low": if (int.TryParse(v, out n) && n > 0 && n < 100) c.Low = n; break;
@@ -86,7 +88,7 @@ namespace MarstekTray
                 Directory.CreateDirectory(Dir);
                 string[] lines = {
                     "# Marstek Tray (unofficial) settings",
-                    "ip=" + Ip, "port=" + Port, "mac=" + Mac, "name=" + Name, "lang=" + Lang, "low=" + Low, "poll=" + Poll,
+                    "ip=" + Ip, "port=" + Port, "mac=" + Mac, "ver=" + Ver, "name=" + Name, "lang=" + Lang, "low=" + Low, "poll=" + Poll,
                     "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0), "autostart_asked=" + (AutostartAsked ? 1 : 0), "icon=" + Icon
                 };
                 File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));
@@ -102,7 +104,7 @@ namespace MarstekTray
 
         public static string Dir
         {
-#if DEMO
+#if DEMO || PROBA
             get { return Path.Combine(Path.GetTempPath(), "MarstekTray-demo"); }
 #else
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MarstekTray"); }
@@ -142,7 +144,7 @@ namespace MarstekTray
 
         public static void Set(bool on)
         {
-#if DEMO
+#if DEMO || PROBA
             if (on || !on) return;
 #endif
             try

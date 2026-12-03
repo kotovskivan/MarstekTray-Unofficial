@@ -44,7 +44,7 @@ namespace MarstekTray
         // create it, or point it at this exe if the exe was moved
         public static void Ensure()
         {
-#if DEMO
+#if DEMO || PROBA
             if (LinkPath.Length > 0) return;
 #endif
             try
