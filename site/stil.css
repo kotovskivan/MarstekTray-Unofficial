@@ -173,3 +173,31 @@ footer b { color: var(--mute); font-weight: 600; }
 @media (max-width:760px){.ghl{gap:4px}.ghl a{width:32px;height:32px;padding:0}.ghl a span{display:none}}
 @media (max-width: 960px){.top .ghl{margin-left:auto}.top .ghl+.langs{margin-left:0}}
 @media (max-width: 620px){.top .langs a{padding:4px 7px}}
+
+/* «Що вміє» (04.12): блок на функцію — настоящие кадры окна слева / справа по очереди, текст и «где включается» */
+.fns { display: grid; gap: 56px; margin-top: 30px; }
+.fn { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.fn.rev .fs { order: 2; }
+.fs { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.fs img { width: 100%; border-radius: 8px; border: 1px solid var(--line2); box-shadow: 0 12px 36px rgba(0,0,0,.28); cursor: zoom-in; }
+.fs img.big { grid-column: 1 / -1; }
+.fs.n1 img.big { grid-column: 1 / -1; }
+.fs img.pop { border: 0; box-shadow: none; filter: drop-shadow(0 8px 22px rgba(0,0,0,.3)); align-self: start; }
+.fs.n2 img { grid-column: 1 / -1; }   /* два кадра — друг под другом во всю ширину */
+.fs.n2 img.pop { grid-column: auto; }   /* всплывашка + меню — рядом */
+.ft h3 { font: 600 22px/1.3 var(--font-d); letter-spacing: -.2px; }
+.ft p { color: var(--mute); margin-top: 10px; }
+.ft p b { color: var(--text); }
+.ft .wh { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 1.5; color: var(--mute); }
+.ft .wh svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--faint); }
+.card.also ul { margin: 10px 0 0 20px; color: var(--mute); }
+.card.also li { margin: 6px 0; }
+.zoom { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.86); display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+.zoom.on { display: flex; }
+.zoom img { max-width: 100%; max-height: 100%; width: auto; border-radius: 8px; }
+@media (max-width: 900px) {
+  .fn { grid-template-columns: 1fr; gap: 18px; }
+  .fn.rev .fs { order: 0; }
+  .fns { gap: 44px; }
+}
+@media (max-width: 560px) { .fs { gap: 8px; } .ft h3 { font-size: 20px; } }

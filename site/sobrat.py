@@ -19,6 +19,9 @@ OGLOC = {"en": "en_US", "uk": "uk_UA", "pl": "pl_PL", "de": "de_DE"}
 
 ns = {}
 exec(open(os.path.join(HERE, "teksty.py"), encoding="utf-8").read(), ns)
+fn = {}   # "Everything it does": one block per feature with real window screenshots (04.12)
+exec(open(os.path.join(HERE, "funkcii.py"), encoding="utf-8").read(), fn)
+FN, SEC = fn["FN"], fn["SEC"]
 T = ns["T"]
 BUG_FORM = ns["BUG_FORM"]
 # guide texts of the program (same steps as in its window)
@@ -126,6 +129,23 @@ def page(lang):
           "url": url(lang), "inLanguage": lang, "license": "https://opensource.org/licenses/MIT", "description": t["meta_desc"],
           "image": BASE + "og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
     img = lambda n: pre + "img/" + n
+    sec = SEC[lang]
+    def shot_src(n):   # "@name" = an older real screenshot "<lang>-<name>.png"; otherwise f-<name>-<lang>.webp (window 979x622 at 150 %)
+        return img(lang + "-" + n[1:] + ".png") if n.startswith("@") else img("f-%s-%s.webp" % (n, lang))
+    def shot_wh(n):
+        return {"@vsplyvashka": (1008, 628), "@menyu": (648, 511), "@poshuk": (1200, 785), "@ip": (1200, 785)}.get(n, (1469, 933))
+    fblocks = ""
+    for i, (key, shots, tx) in enumerate(FN):
+        title, text, wh = tx[lang]
+        figs = ""
+        for j, n in enumerate(shots):
+            w, h = shot_wh(n)
+            cls = "pop" if n in ("@vsplyvashka", "@menyu") else ""
+            figs += '<img class="%s%s" src="%s" width="%d" height="%d" loading="lazy" alt="%s">' % ("big " if j == 0 else "sm ", cls, shot_src(n), w, h, html.escape(title))
+        fblocks += ('<article class="fn%s" id="f-%s"><div class="fs n%d">%s</div><div class="ft"><h3>%s</h3><p>%s</p>'
+                    '<p class="wh"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.6 2.5h2.8l.5 2.1 1.6.9 2-.7 1.4 2.4-1.6 1.5v1.8l1.6 1.5-1.4 2.4-2-.7-1.6.9-.5 2.1H8.6l-.5-2.1-1.6-.9-2 .7-1.4-2.4 1.6-1.5V8.7L3.1 7.2l1.4-2.4 2 .7 1.6-.9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>'
+                    '<span><b>%s:</b> %s</span></p></div></article>') % (" rev" if i % 2 else "", key, len(shots), figs, html.escape(title), md(text), html.escape(sec["where"]), md(wh))
+    also = "".join("<li>%s</li>" % md(x) for x in sec["also"])
     dl_meta = t["dl_meta"].replace("{version}", VERSION).replace("{size}", size_text(lang))
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -162,7 +182,7 @@ def page(lang):
 <body>
 <header class="top">
   <a class="brand" href="./">{LOGO}<span>Marstek Tray</span><span class="chip">{html.escape(t["foot_unoff"].split(".")[0].lower())}</span></a>
-  <nav><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a></nav>
+  <nav><a href="#features">{html.escape(sec["nav"])}</a><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a></nav>
   <div class="ghl"><a href="{REPO}" target="_blank" rel="noopener" title="{html.escape(t["gh_code_t"])}" aria-label="{html.escape(t["gh_code_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>{html.escape(t["gh_code"])}</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="{html.escape(t["gh_me_t"])}" aria-label="{html.escape(t["gh_me_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs">{langs}</div>
 </header>
@@ -184,12 +204,18 @@ def page(lang):
     <p class="meta">{html.escape(dl_meta)} · {html.escape(t["hero_note"])}</p>
   </div>
   <div class="hs">
-    <img class="win" src="{img(lang + '-okno.png')}" width="1440" height="942" alt="{html.escape(t["shot1"])}" fetchpriority="high">
+    <img class="win" src="{img('f-glavne-' + lang + '.webp')}" width="1469" height="933" alt="{html.escape(t["shot1"])}" fetchpriority="high">
     <img class="fly" src="{img(lang + '-vsplyvashka.png')}" width="1008" height="634" alt="{html.escape(t["shot_fly"])}">
   </div>
 </section>
 
 <section class="feats">{feats}</section>
+
+<section id="features" class="block">
+  <h2>{html.escape(sec["t"])}</h2><p class="sub">{html.escape(sec["sub"])}</p>
+  <div class="fns">{fblocks}</div>
+  <div class="card also"><h3>{html.escape(sec["also_t"])}</h3><ul>{also}</ul></div>
+</section>
 
 <section id="how" class="block">
   <h2>{html.escape(t["how_title"])}</h2><p class="sub">{html.escape(t["how_sub"])}</p>
@@ -201,17 +227,6 @@ def page(lang):
   </div>
 </section>
 
-<section class="block">
-  <h2>{html.escape(t["shots_title"])}</h2>
-  <div class="shots">
-    <figure><img src="{img(lang + '-poshuk.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_search"])}"><figcaption>{html.escape(t["shot_search"])}</figcaption></figure>
-    <figure><img src="{img(lang + '-zaryadka.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_charge"])}"><figcaption>{html.escape(t["shot_charge"])}</figcaption></figure>
-    <figure><img src="{img(lang + '-ip.png')}" width="1200" height="785" loading="lazy" alt="{html.escape(t["shot_ip"])}"><figcaption>{html.escape(t["shot_ip"])}</figcaption></figure>
-    <figure class="pop"><img src="{img(lang + '-vsplyvashka.png')}" width="1008" height="634" loading="lazy" alt="{html.escape(t["shot_fly"])}"><figcaption>{html.escape(t["shot_fly"])}</figcaption></figure>
-    <figure class="pop"><img src="{img(lang + '-menyu.png')}" width="648" height="512" loading="lazy" alt="{html.escape(t["shot_menu"])}"><figcaption>{html.escape(t["shot_menu"])}</figcaption></figure>
-    <figure class="wide"><div class="icons">{icons}</div><figcaption>{html.escape(t["shot_icons"])}</figcaption></figure>
-  </div>
-</section>
 
 <section id="stations" class="block">
   <h2>{html.escape(t["st_title"])}</h2><p class="sub">{html.escape(t["st_sub"])}</p>
@@ -243,6 +258,10 @@ def page(lang):
 document.querySelectorAll("svg[data-ill]").forEach(s => {{ s.innerHTML = ILL[s.dataset.ill]; }});
 /* station drawings — the same as in the program window */
 {FOTO_JS}
+/* screenshots: click = full size */
+(() => {{ const z = document.createElement("div"); z.className = "zoom"; z.innerHTML = '<img alt="">'; document.body.appendChild(z);
+  document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => {{ z.firstChild.src = i.src; z.classList.add("on"); }}));
+  z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => {{ if (e.key === "Escape") z.classList.remove("on"); }}); }})();
 document.querySelectorAll("[data-st]").forEach((el, i) => {{ el.innerHTML = FOTO.draw(el.dataset.st, {{ id: "s" + i, soc: 67, status: "", online: true, labels: false }}); }});
 </script>
 </body>
