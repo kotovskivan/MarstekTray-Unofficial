@@ -235,12 +235,92 @@ footer b { color: var(--mute); font-weight: 600; }
   .fns { gap: 44px; }
 }
 @media (max-width: 560px) { .fs { gap: 8px; } .ft h3 { font-size: 20px; } }
+
+/* «Відгуки» (04.12): оценка + форма + список; бэкенд worker/ (Cloudflare Worker + D1, Turnstile, премодерация) */
+:root { --star: #ffc83d; --star-off: rgba(255,255,255,.16); }
+@media (prefers-color-scheme: light) { :root { --star: #d08a00; --star-off: rgba(0,0,0,.14); } }
+.rvg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; margin-top: 22px; align-items: start; }
+.rvg .card { margin-top: 0; }
+.rvs { display: grid; gap: 6px; min-height: 270px; align-content: start; }
+.rvbig { display: flex; align-items: baseline; gap: 8px; }
+.rvavg { font: 600 56px/1 var(--font-d); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.rvof { color: var(--faint); font-size: 15px; }
+.stars { position: relative; display: inline-flex; width: max-content; line-height: 0; }
+.stars svg { width: 22px; height: 22px; flex: none; fill: var(--star-off); }
+.stars .on { position: absolute; inset: 0 auto 0 0; display: flex; overflow: hidden; white-space: nowrap; }
+.stars .on svg { fill: var(--star); }
+.rvcnt { color: var(--mute); font-size: 14.5px; }
+.rvcnt.empty b { display: block; color: var(--text); font: 600 17px/1.35 var(--font-d); }
+.rvbars { list-style: none; display: grid; gap: 6px; margin-top: 12px; }
+.rvbars li { display: grid; grid-template-columns: 14px 1fr 28px; gap: 10px; align-items: center; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvbars i { height: 6px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; }
+.rvbars i b { display: block; height: 100%; width: 0; background: var(--star); transition: width .4s ease; }
+.rvbars em { font-style: normal; text-align: right; }
+.rvf h3 { margin-bottom: 10px; }
+.rvpick { border: 0; display: flex; align-items: center; gap: 2px; margin: 0 0 12px; }
+.rvpick legend { float: left; color: var(--mute); font-size: 14px; margin-right: 12px; }
+.rvpick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.rvpick label { cursor: pointer; padding: 3px; border-radius: 6px; line-height: 0; }
+.rvpick label svg { width: 32px; height: 32px; fill: var(--star-off); transition: fill .12s, transform .12s; }
+.rvpick label:hover svg { transform: scale(1.08); }
+.rvpick input:focus-visible + label { outline: 2px solid var(--link); outline-offset: 1px; }
+.rvpick[data-show="1"] label:nth-of-type(-n+1) svg, .rvpick[data-show="2"] label:nth-of-type(-n+2) svg, .rvpick[data-show="3"] label:nth-of-type(-n+3) svg,
+.rvpick[data-show="4"] label:nth-of-type(-n+4) svg, .rvpick[data-show="5"] label:nth-of-type(-n+5) svg { fill: var(--star); }
+.rvl { display: grid; gap: 6px; margin-top: 12px; color: var(--mute); font-size: 14px; position: relative; }
+.rvl .opt { color: var(--faint); }
+.rvf textarea, .rvf input[type="text"] { width: 100%; font: 400 15px/1.5 var(--font); color: var(--text); background: var(--surface2); border: 1px solid var(--line2); border-bottom-color: color-mix(in srgb, var(--text) 35%, transparent); border-radius: 6px; padding: 9px 12px; resize: vertical; }
+.rvf textarea { min-height: 104px; }
+.rvf textarea:focus, .rvf input[type="text"]:focus { outline: none; border-bottom: 2px solid var(--link); padding-bottom: 8px; }
+.rvf textarea::placeholder, .rvf input::placeholder { color: var(--faint); }
+.rvlen { position: absolute; right: 0; top: 0; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rvhp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rvrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+.rvrow .btn { cursor: pointer; }
+.rvrow .btn[disabled] { opacity: .6; cursor: progress; }
+.rvmsg { font-size: 14px; color: var(--mute); min-height: 1.5em; flex: 1 1 200px; }
+.rvmsg.ok { color: var(--ok); }
+.rvmsg.err { color: #ff99a4; }
+@media (prefers-color-scheme: light) { .rvmsg.err { color: #c42b1c; } }
+.rvagain { margin-top: 12px; font-size: 13.5px; color: var(--mute); padding-left: 10px; border-left: 2px solid var(--accent-h); }
+.rvfine { margin-top: 12px; color: var(--faint); font-size: 13px; line-height: 1.5; }
+#rv-ts:empty { display: none; }
+#rv-ts { margin-top: 12px; }
+.rvlist { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.rvi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+.rvh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rvh .stars svg { width: 16px; height: 16px; }
+.rvh b { font: 600 15px/1.3 var(--font-d); }
+.rvd { color: var(--faint); font-size: 13px; margin-left: auto; }
+.rvi p { color: var(--mute); margin-top: 8px; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+.rvmw { text-align: center; margin-top: 14px; }
+.rvmw[hidden] { display: none; }
+.rvmore { cursor: pointer; }
+@media (max-width: 760px) {
+  .rvg, .rvlist { grid-template-columns: 1fr; }
+  .rvs { min-height: 0; }
+  .rvavg { font-size: 46px; }
+}
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#reviews { scroll-margin-top: 36px; }   /* section padding 56 px + 36 = heading ~28 px below the sticky header */
+.rvpick[data-hov] label svg { fill-opacity: .5; }
+
+/* оценка под кнопками скачивания (04.12, Ваня: «вот тут оценку вывести»): место занято сразу, текст проявляется — раскладка не прыгает */
+.hrate { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hrate.on { visibility: visible; opacity: 1; }
+.hrate:hover { text-decoration: none; color: var(--text); }
+.hrate .stars svg { width: 18px; height: 18px; }
+.hr-n { color: var(--text); font: 600 15px/1 var(--font-d); font-variant-numeric: tabular-nums; }
+.hr-c { border-bottom: 1px solid transparent; }
+.hrate:hover .hr-c { border-bottom-color: currentColor; }
+.hrate.first .stars, .hrate.first .hr-n { display: none; }
+.hrate.first .hr-c { color: var(--link); }
+.hrate.first .hr-c::after { content: " →"; }
 </style>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg><span>Marstek Tray</span><span class="chip">nieoficjalny</span></a>
-  <nav><a href="#features">Funkcje</a><a href="#how">Jak to działa</a><a href="#stations">Stacje</a><a href="#faq">Pytania</a></nav>
+  <nav><a href="#features">Funkcje</a><a href="#how">Jak to działa</a><a href="#stations">Stacje</a><a href="#faq">Pytania</a><a href="#reviews">Opinie</a></nav>
   <div class="ghl"><a href="https://github.com/kotovskivan/MarstekTray-Unofficial" target="_blank" rel="noopener" title="Kod projektu na GitHubie" aria-label="Kod projektu na GitHubie"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Kod</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="Autor na GitHubie — kotovskivan" aria-label="Autor na GitHubie — kotovskivan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs"><a href="../" hreflang="uk" lang="uk">UA</a><a href="../en/" hreflang="en" lang="en">EN</a><a href="../pl/" hreflang="pl" lang="pl" class="on" aria-current="true">PL</a><a href="../de/" hreflang="de" lang="de">DE</a></div>
 </header>
@@ -259,6 +339,7 @@ footer b { color: var(--mute); font-weight: 600; }
       <a class="btn primary" href="https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pobierz dla Windows</a>
       <a class="btn" href="https://github.com/kotovskivan/MarstekTray-Unofficial">Kod źródłowy</a>
     </div>
+    <a class="hrate" href="#reviews" aria-live="polite"><span class="stars" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="on" style="width:0%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg></span></span><span class="hr-n"></span><span class="hr-c"></span></a>
     <p class="meta">v1.0.0 · 970 KB · Windows 10 / 11 · Nieoficjalny · otwarty kod (MIT) · bez instalatora</p>
   </div>
   <div class="hs">
@@ -296,6 +377,31 @@ footer b { color: var(--mute); font-weight: 600; }
 <section id="faq" class="block">
   <h2>Pytania</h2>
   <div class="faq"><details><summary>Windows pisze „System Windows ochronił ten komputer”</summary><p>Program jest nowy i nie ma podpisu cyfrowego, więc SmartScreen jeszcze go nie zna. Kliknij <b>Więcej informacji → Uruchom mimo to</b>. Kod jest otwarty na GitHubie, a każde wydanie ma SHA-256 i wynik VirusTotal.</p></details><details><summary>„Nie znaleziono stacji”</summary><p>Najczęściej w aplikacji Marstek wyłączone jest Local API. Sprawdź też, czy stacja jest w Wi-Fi <b>2,4 GHz</b> tego samego routera co komputer (nie w sieci gościnnej). Okno szuka dalej i pokaże dane stacji, gdy tylko się znajdzie.</p></details><details><summary>Czy mogę wpisać IP ręcznie?</summary><p>Tak, w ostateczności: <b>Wpisz adres IP ręcznie</b> na dole okna. IP jest w aplikacji Marstek: stacja → zębatka → pierwsza pozycja, Wi-Fi, pokazuje <code>IP: 192.168.…</code>.</p></details><details><summary>Czy program coś zmienia w stacji?</summary><p>Nie. Tylko czyta: <code>Marstek.GetDevice</code>, <code>ES.GetStatus</code>, <code>ES.GetMode</code>, <code>Bat.GetStatus</code>, <code>PV.GetStatus</code>. Wszystko inne jest zablokowane w kodzie, zanim pakiet opuści komputer.</p></details><details><summary>Jak często pyta stację?</summary><p>Co 2 minuty. Możesz wybrać 5, 10 lub 30 minut. Częściej — tylko po ostrzeżeniu i zaznaczeniu „biorę pełną odpowiedzialność” (zobacz ramkę na górze strony).</p></details><details><summary>Jak go usunąć?</summary><p>Prawy przycisk na ikonie → odznacz <b>Uruchamiaj z Windows</b> → <b>Zakończ</b>, potem usuń <code>MarstekTray.exe</code>. Ustawienia: <code>%APPDATA%\MarstekTray</code>, dziennik: <code>%LOCALAPPDATA%\MarstekTray</code>.</p></details><details><summary>Czy to oficjalny program Marstek?</summary><p>Nie. To darmowy projekt hobbystyczny, którego Marstek nie stworzył, nie zatwierdził i nie wspiera. Marstek to znak towarowy jego właściciela.</p></details></div>
+</section>
+
+<section id="reviews" class="block">
+  <h2>Opinie</h2><p class="sub">Bez rejestracji. Autor czyta każdą opinię przed publikacją, więc nie pojawi się na stronie od razu.</p>
+  <div class="rvg">
+    <div class="card rvs" aria-live="polite">
+      <div class="rvbig"><span class="rvavg">—</span><span class="rvof">z 5</span></div>
+      <span class="stars" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="on" style="width:0%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg></span></span>
+      <p class="rvcnt empty"><b>Nie ma jeszcze opinii</b>Napisz pierwszą opinię o programie.</p>
+      <ol class="rvbars"><li><span>5</span><i><b data-bar="5"></b></i><em data-n="5">0</em></li><li><span>4</span><i><b data-bar="4"></b></i><em data-n="4">0</em></li><li><span>3</span><i><b data-bar="3"></b></i><em data-n="3">0</em></li><li><span>2</span><i><b data-bar="2"></b></i><em data-n="2">0</em></li><li><span>1</span><i><b data-bar="1"></b></i><em data-n="1">0</em></li></ol>
+    </div>
+    <form class="card rvf" novalidate>
+      <h3>Twoja opinia</h3>
+      <fieldset class="rvpick" data-show="0"><legend>Ocena</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 gwiazdka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 gwiazdka</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 gwiazdki</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 gwiazdki</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 gwiazdki</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 gwiazdek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 gwiazdek</span></label></fieldset>
+      <label class="rvl">Co sądzisz o programie?<span class="rvlen">0 / 1000</span><textarea name="text" maxlength="1000" rows="4" placeholder="Co Ci się podoba, czego brakuje, z jaką stacją działa…"></textarea></label>
+      <label class="rvl"><span>Imię <span class="opt">· opcjonalnie</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Jak podpisać opinię"></label>
+      <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="rvagain" hidden>Twoja opinia została już wysłana. Jeśli napiszesz kolejną, zastąpi poprzednią.</p>
+      <div id="rv-ts"></div>
+      <div class="rvrow"><button class="btn primary" type="submit">Wyślij opinię</button><p class="rvmsg" role="status"></p></div>
+      <p class="rvfine">Jedna opinia na urządzenie. Nowa zastąpi poprzednią. Ochrona przed spamem: Cloudflare Turnstile. Nie przechowujemy adresu IP, tylko jego hash.</p>
+    </form>
+  </div>
+  <div class="rvlist"></div>
+  <div class="rvmw" hidden><button class="btn rvmore" type="button">Pokaż więcej</button></div>
 </section>
 
 <section class="final">
@@ -833,6 +939,167 @@ const FOTO = (() => {
 (() => { const z = document.createElement("div"); z.className = "zoom"; z.innerHTML = '<img alt="">'; document.body.appendChild(z);
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
+/* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
+const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię o programie.", "count": {"one": "opinia", "few": "opinie", "many": "opinii", "other": "opinii"}, "of5": "z 5", "star_n": ["1 gwiazdka", "2 gwiazdki", "3 gwiazdki", "4 gwiazdki", "5 gwiazdek"], "sending": "Wysyłanie…", "send": "Wyślij opinię", "again": "Twoja opinia została już wysłana. Jeśli napiszesz kolejną, zastąpi poprzednią.", "ok_new": "Dzięki! Twoja opinia pojawi się na stronie po sprawdzeniu.", "ok_rep": "Dzięki! Poprzednia opinia została zastąpiona. Nowa pojawi się po sprawdzeniu.", "e_stars": "Wybierz ocenę od 1 do 5 gwiazdek.", "e_text": "Napisz przynajmniej kilka słów (do 1000 znaków).", "e_captcha": "Weryfikacja antyspamowa nie powiodła się. Odśwież stronę i spróbuj ponownie.", "e_rate": "Za dużo prób. Spróbuj ponownie za chwilę.", "e_net": "Nie udało się wysłać. Sprawdź połączenie z internetem i spróbuj ponownie.", "anon": "Anonimowo", "load_err": "Nie udało się teraz załadować opinii.", "first": "Napisz pierwszą opinię", "nav": "Opinie", "lang": "pl", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+/* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
+   RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
+(() => {
+  const C = RVC, root = document.getElementById("reviews");
+  if (!root) return;
+  if (!C.api) { root.hidden = true; const h = document.querySelector(".hrate"); if (h) h.hidden = true; return; }
+  const $ = s => root.querySelector(s);
+  const form = $(".rvf"), pick = $(".rvpick"), ta = form.elements.text, msg = $(".rvmsg"), btn = form.querySelector('button[type="submit"]');
+  const nf = new Intl.NumberFormat(C.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pr = new Intl.PluralRules(C.lang);
+  const df = new Intl.DateTimeFormat(C.lang, { day: "numeric", month: "long", year: "numeric" });
+  const STAR = root.querySelector(".rvpick svg").outerHTML;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const word = n => C.count[pr.select(n)] || C.count.other;
+
+  // stars bar: grey row + clipped yellow row
+  function starsEl(v) {
+    const s = document.createElement("span"); s.className = "stars"; s.setAttribute("aria-hidden", "true");
+    s.innerHTML = STAR.repeat(5) + '<span class="on">' + STAR.repeat(5) + "</span>";
+    s.lastChild.style.width = (v / 5 * 100) + "%";
+    return s;
+  }
+
+  // ---------- list + average ----------
+  let all = [], shown = 0;
+  function card(r) {
+    const a = document.createElement("article"); a.className = "rvi";
+    const h = document.createElement("div"); h.className = "rvh";
+    const st = starsEl(r.stars); st.setAttribute("aria-hidden", "false"); st.setAttribute("role", "img"); st.setAttribute("aria-label", C.star_n[r.stars - 1]);
+    const b = document.createElement("b"); b.textContent = r.name || C.anon;
+    const d = document.createElement("span"); d.className = "rvd";
+    let ds = r.date; try { ds = df.format(new Date(r.date + "T12:00:00Z")); } catch (e) {}
+    d.textContent = ds + (r.lang && r.lang !== C.lang ? " · " + (C.short[r.lang] || r.lang.toUpperCase()) : "");
+    h.append(st, b, d);
+    const p = document.createElement("p"); p.textContent = r.text;
+    a.append(h, p);
+    return a;
+  }
+  function more() {
+    const L = $(".rvlist");
+    all.slice(shown, shown + 6).forEach(r => L.append(card(r)));
+    shown = Math.min(all.length, shown + 6);
+    $(".rvmw").hidden = shown >= all.length;
+  }
+  $(".rvmore").addEventListener("click", more);
+  // rating line under the download buttons (hero): stars + average + count, or «leave the first review»
+  const hr = document.querySelector(".hrate");
+  function hero(d) {
+    if (!hr) return;
+    if (d && d.count) {
+      hr.querySelector(".stars .on").style.width = (d.avg / 5 * 100) + "%";
+      hr.querySelector(".hr-n").textContent = nf.format(d.avg);
+      hr.querySelector(".hr-c").textContent = d.count + " " + word(d.count);
+      hr.setAttribute("aria-label", nf.format(d.avg) + " " + C.of5 + " · " + d.count + " " + word(d.count));
+    } else {
+      hr.classList.add("first");
+      hr.querySelector(".hr-c").textContent = d ? C.first : C.nav;
+    }
+    hr.classList.add("on");
+  }
+  function summary(d) {
+    const cnt = $(".rvcnt");
+    hero(d);
+    if (!d.count) return;
+    $(".rvavg").textContent = nf.format(d.avg);
+    $(".rvs .stars .on").style.width = (d.avg / 5 * 100) + "%";
+    cnt.className = "rvcnt"; cnt.textContent = d.count + " " + word(d.count);
+    const max = Math.max(...d.dist, 1);
+    for (let i = 1; i <= 5; i++) {
+      root.querySelector('[data-bar="' + i + '"]').style.width = (d.dist[i - 1] / max * 100) + "%";
+      root.querySelector('[data-n="' + i + '"]').textContent = d.dist[i - 1];
+    }
+    // schema.org: rating only when there are approved reviews
+    const ld = document.querySelector('script[type="application/ld+json"]');
+    if (ld) try {
+      const j = JSON.parse(ld.textContent);
+      j.aggregateRating = { "@type": "AggregateRating", ratingValue: d.avg, ratingCount: d.count, bestRating: 5, worstRating: 1 };
+      ld.textContent = JSON.stringify(j);
+    } catch (e) {}
+  }
+  fetch(C.api + "/api/reviews").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+    summary(d); all = d.items || []; more();
+  }).catch(() => { hero(null); const c = $(".rvcnt"); c.className = "rvcnt"; c.textContent = C.load_err; });
+
+  const say = (t, cls) => { msg.textContent = t; msg.className = "rvmsg" + (cls ? " " + cls : ""); };
+
+  // ---------- star picker ----------
+  let val = 0;
+  // hover = preview (paler), click = choice; a choice or typing clears an old error
+  const clearErr = () => { if (msg.classList.contains("err")) say(""); };
+  pick.addEventListener("change", e => { val = +e.target.value; pick.dataset.show = val; delete pick.dataset.hov; clearErr(); });
+  pick.querySelectorAll("label").forEach((l, i) => {
+    l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
+  });
+  pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
+  const len = $(".rvlen");
+  ta.addEventListener("input", () => { len.textContent = [...ta.value].length + " / 1000"; clearErr(); });
+  if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
+
+  // ---------- Turnstile: loaded only when the person starts using the form ----------
+  let tsP = null, tsId = null, tsWait = null;
+  function tsLoad() {
+    if (tsP) return tsP;
+    tsP = new Promise((res, rej) => {
+      window.mtTsReady = res;
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=mtTsReady";
+      s.async = true; s.onerror = () => { tsP = null; rej(new Error("ts-load")); };
+      document.head.append(s);
+    }).then(() => {
+      tsId = window.turnstile.render("#rv-ts", {
+        sitekey: C.sitekey, action: "review", execution: "execute", appearance: "interaction-only", language: C.lang,
+        callback: t => { if (tsWait) tsWait.res(t); },
+        "error-callback": () => { if (tsWait) tsWait.rej(new Error("ts")); return true; },
+      });
+    });
+    return tsP;
+  }
+  form.addEventListener("focusin", () => { tsLoad().catch(() => {}); }, { once: true });
+  form.addEventListener("pointerdown", () => { tsLoad().catch(() => {}); }, { once: true });
+  async function token() {
+    await tsLoad();
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("ts-timeout")), 45000);
+      tsWait = { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } };
+      window.turnstile.reset(tsId);
+      window.turnstile.execute(tsId);
+    });
+  }
+  function device() {
+    let d = store.get("mt-rv-dev");
+    if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")); store.set("mt-rv-dev", d); }
+    return d;
+  }
+
+  // ---------- send ----------
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!val) return say(C.e_stars, "err");
+    if ([...ta.value.trim()].length < 3) { ta.focus(); return say(C.e_text, "err"); }
+    btn.disabled = true; btn.textContent = C.sending; say("");
+    try {
+      let tk;
+      try { tk = await token(); } catch (x) { return say(C.e_captcha, "err"); }
+      let r;
+      try {
+        r = await fetch(C.api + "/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ stars: val, text: ta.value, name: form.elements.name.value, website: form.elements.website.value, lang: C.lang, device: device(), token: tk }) });
+      } catch (x) { return say(C.e_net, "err"); }
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        say(j.replaced ? C.ok_rep : C.ok_new, "ok");
+        store.set("mt-rv-sent", "1");
+        form.reset(); val = 0; pick.dataset.show = 0; len.textContent = "0 / 1000"; $(".rvagain").hidden = true;
+      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
+    } finally { btn.disabled = false; btn.textContent = C.send; }
+  });
+})();
+
 document.querySelectorAll("[data-st]").forEach((el, i) => { el.innerHTML = FOTO.draw(el.dataset.st, { id: "s" + i, soc: 67, status: "", online: true, labels: false }); });
 </script>
 </body>
