@@ -135,7 +135,7 @@ namespace MarstekTray.ZnachkiA
             Rectangle box = inner;
             bool bolt = st == IconState.Charging;
             if (bolt) box = new Rectangle(inner.X, inner.Y, inner.Width - R(n, 3), inner.Height);
-            Mask m = Text(Text(pct, st), box, n, 0.14);
+            Mask m = GapText(Text(pct, st), box, n, 0.14);
             LcdText(c, m, fill, st);
 
             if (bolt)
@@ -204,10 +204,7 @@ namespace MarstekTray.ZnachkiA
             c.Ring(body, t, rim);
             c.Fill(new Rectangle(x0 + (bw - nwid) / 2, 0, nwid, nh), rim);
 
-            // a little air at the sides, unless "100" needs the whole width
-            Rectangle box = Rectangle.Inflate(inner, -Math.Max(0, R(n, 0.6)), 0);
-            Mask m = n <= 21 ? (PixelFont.Render(Text(pct, st), box, n) ?? PixelFont.Render(Text(pct, st), inner, n)) : null;
-            if (m == null) m = Text(Text(pct, st), box, n, 0.2);
+            Mask m = GapText(Text(pct, st), inner, n, 0.2);
             LcdText(c, m, fill, st);
         }
 
@@ -282,6 +279,22 @@ namespace MarstekTray.ZnachkiA
             c.Paint(m, off, fill, on);
         }
 
+        // digits inside the body: a gap to the walls (1 px, 2 px from 30 px; Vanya 03.12 «пробел бы тут добавить»);
+        // smaller digits rather than no gap, except "100" in a narrow body: no side gap when it would be under 5 px tall
+        static Mask GapText(string s, Rectangle box, int n, double pad)
+        {
+            int g = n >= 30 ? 2 : 1;
+            Rectangle b1 = Rectangle.Inflate(box, -g, -g);
+            Mask m = Text(s, b1, n, pad).Clip(b1);
+            if (s.StartsWith("100") && m.InkHeight() < 5)
+            {
+                Rectangle b2 = new Rectangle(box.X, box.Y + g, box.Width, box.Height - 2 * g);
+                Mask m2 = Text(s, b2, n, pad).Clip(b2);
+                if (m2.InkHeight() > m.InkHeight()) m = m2;
+            }
+            return m;
+        }
+
         // 16-20 px icons: 1-bit pixel digits (crisp); 24 px and up: outline font, `pad` = share of the box height left free top and bottom
         static Mask Text(string s, Rectangle box, int n, double pad)
         {
@@ -336,6 +349,12 @@ namespace MarstekTray.ZnachkiA
             "###/#.#/#.#/###/#.#/#.#/###",
             "###/#.#/#.#/###/..#/..#/###"
         };
+        // 3x5: when the gap leaves only 5-6 rows (16 px)
+        static readonly string[] N3x5 = {
+            "###/#.#/#.#/#.#/###", ".#/##/.#/.#/.#", "###/..#/###/#../###", "###/..#/###/..#/###", "#.#/#.#/###/..#/..#",
+            "###/#../###/..#/###", "###/#../###/#.#/###", "###/..#/..#/.#./.#.", "###/#.#/###/#.#/###", "###/#.#/###/..#/###"
+        };
+        static readonly string Q3x5 = "###/..#/.##/.../.#.", E5 = "#/#/#/./#";
         static readonly string Q5x9 = ".###./#...#/....#/...#./..#../..#../...../..#../..#..";
         static readonly string Q4x7 = ".##./#..#/...#/..#./.#../..../.#..";
         static readonly string Q3x7 = "###/..#/..#/.##/.#./.../.#.";
@@ -346,17 +365,17 @@ namespace MarstekTray.ZnachkiA
             if (ch >= '0' && ch <= '9')
             {
                 int d = ch - '0';
-                return font == 9 ? W5x9[d] : font == 7 ? W4x7[d] : N3x7[d];
+                return font == 9 ? W5x9[d] : font == 7 ? W4x7[d] : font == 5 ? N3x5[d] : N3x7[d];
             }
-            if (ch == '?') return font == 9 ? Q5x9 : font == 7 ? Q4x7 : Q3x7;
-            if (ch == '!') return font == 9 ? E9 : E7;
+            if (ch == '?') return font == 9 ? Q5x9 : font == 7 ? Q4x7 : font == 5 ? Q3x5 : Q3x7;
+            if (ch == '!') return font == 9 ? E9 : font == 5 ? E5 : E7;
             return null;
         }
 
         // largest pixel font that fits the box (null if none fits)
         public static Mask Render(string s, Rectangle box, int n)
         {
-            int[] fonts = { 9, 7, 3 };
+            int[] fonts = { 9, 7, 3, 5 };
             foreach (int f in fonts)
             {
                 int h = f == 3 ? 7 : f;
@@ -397,6 +416,25 @@ namespace MarstekTray.ZnachkiA
         public Mask(int n) { N = n; V = new double[n * n]; }
         public double Get(int x, int y) { return x < 0 || y < 0 || x >= N || y >= N ? 0 : V[y * N + x]; }
         public void Set(int x, int y, double v) { if (x >= 0 && y >= 0 && x < N && y < N) V[y * N + x] = v; }
+
+        // coverage outside r -> 0 (anti-aliased edges never reach the gap)
+        public Mask Clip(Rectangle r)
+        {
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                    if (!r.Contains(x, y)) V[y * N + x] = 0;
+            return this;
+        }
+
+        // rows with ink (coverage > 0.25)
+        public int InkHeight()
+        {
+            int top = -1, bottom = -1;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                    if (V[y * N + x] > 0.25) { if (top < 0) top = y; bottom = y; break; }
+            return top < 0 ? 0 : bottom - top + 1;
+        }
 
         public Mask Dilate()
         {
@@ -800,8 +838,8 @@ namespace MarstekTray.ZnachkiB
                 lit.Dispose();
                 lit = FillRows(g, s.Soc.Value, Accent(s, true), inner);
             }
-            Rectangle box = Rectangle.FromLTRB(body.X + t, body.Y + t, body.Right - t, body.Bottom - t);
             string txt = Text(s);
+            Rectangle box = GapBox(txt, Rectangle.FromLTRB(body.X + t, body.Y + t, body.Right - t, body.Bottom - t), S, true);
             Color over = s.Soc.HasValue ? (s.IsLow ? Color.White : LightOn) : GreyText;
             // white digits over the glass, black digits over the lit part
             using (Region glassPart = new Region(box))
@@ -904,8 +942,21 @@ namespace MarstekTray.ZnachkiB
                     if (l > 0) g.FillRectangle(on, x, dy, l, dh);
                     acc += w; x += w + sg;
                 }
-            Rectangle box = Rectangle.FromLTRB(t, t, S - t, dy - 1);
+            Rectangle box = GapBox(Text(s), Rectangle.FromLTRB(t, t, S - t, dy - 1), S, false);
             Num.Draw(g, Text(s), box, NumberColor(s, true));
+        }
+
+        // digits inside the station glass: a gap to the walls (1 px, 2 px from 30 px); "100" too low -> no side gap
+        static Rectangle GapBox(string txt, Rectangle box, int S, bool bottom)
+        {
+            int g = S >= 30 ? 2 : 1;
+            Rectangle b1 = Rectangle.FromLTRB(box.Left + g, box.Top + g, box.Right - g, box.Bottom - (bottom ? g : 0));
+            if (txt.StartsWith("100") && Num.Height(txt, b1) < 5)
+            {
+                Rectangle b2 = Rectangle.FromLTRB(box.Left, b1.Top, box.Right, b1.Bottom);
+                if (Num.Height(txt, b2) > Num.Height(txt, b1)) return b2;
+            }
+            return b1;
         }
 
         static GraphicsPath RoundRect(RectangleF r, float rad)
@@ -1062,6 +1113,13 @@ namespace MarstekTray.ZnachkiB
             return p;
         }
 
+        public static int Height(string t, Rectangle box)
+        {
+            if (box.Width < 3 || box.Height < 3) return 0;
+            Pick p = Fit(t, box.Width, box.Height);
+            return p == null ? 0 : p.Bounds.Height;
+        }
+
         public static void Draw(Graphics g, string t, Rectangle box, Color c)
         {
             if (box.Width < 3 || box.Height < 3) return;
@@ -1117,10 +1175,16 @@ namespace MarstekTray
             return Names[i][Math.Max(0, Array.IndexOf(Langs, lang))];
         }
 
+        // свои значки из конструктора: "my:<id>" -> spec (MoiZnachki, znachki.json); Phase — «по черзі з цифрою» (0 / 1, меняет таймер 2 с)
+        public static int Phase;
+        public static bool Exists(string key) { return Array.IndexOf(Keys, key) >= 0 || MoiZnachki.Spec(key) != null; }
+
         // неизвестный ключ -> первый значок; offline или soc == null -> «нет связи».
         // Bitmap освобождает вызывающий.
         public static Bitmap Draw(string key, int? soc, bool charging, bool discharging, int low, bool offline, int size, bool lightTaskbar)
         {
+            Dictionary<string, object> my = MoiZnachki.Spec(key);
+            if (my != null) return Sborka.Draw(my, offline ? null : soc, charging, discharging, low, offline, size, lightTaskbar, Phase);
             if (Array.IndexOf(Keys, key) < 0) key = Keys[0];
             if (offline) soc = null;
             if (Array.IndexOf(ZnachkiA.IconsA.StyleKeys, key) >= 0)

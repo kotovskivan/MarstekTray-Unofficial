@@ -27,6 +27,7 @@ namespace MarstekTray
         public int? Soc;
         public double Grid, Backup, Solar;
         public string TRefresh = "Refresh", TAll = "All data", TSettings = "Settings", TOpen = "Open", TRefreshNow = "Refresh now", TFind = "Find station", TExit = "Exit";
+        public string TEco = "";   // the brother's laptop / PC: "Eco mode…" (Noutbuk.cs)
     }
 
     static class Vsplyvashka
@@ -35,6 +36,7 @@ namespace MarstekTray
         static DateTime closedAt = DateTime.MinValue;
         static string closedWhat = "";
         static Action aRefresh, aAll, aSettings, aOpen, aFind, aExit;
+        public static Action EcoAction;
 
         // ---------- theme (like the taskbar: SystemUsesLightTheme) ----------
         class Th
@@ -343,6 +345,7 @@ namespace MarstekTray
             if (v.HasStation) sp.Children.Add(Item(t, "", v.TRefreshNow, v.CanRefresh, delegate { CloseAll(); if (aRefresh != null) aRefresh(); }));
             else sp.Children.Add(Item(t, "", v.TFind, true, delegate { CloseAll(); if (aFind != null) aFind(); }));
             sp.Children.Add(Item(t, "", v.TSettings, true, delegate { CloseAll(); if (aSettings != null) aSettings(); }));
+            if (v.TEco.Length > 0) sp.Children.Add(Item(t, "", v.TEco, true, delegate { CloseAll(); if (EcoAction != null) EcoAction(); }));
             sp.Children.Add(Sep(t));
             sp.Children.Add(Item(t, "", v.TExit, true, delegate { CloseAll(); if (aExit != null) aExit(); }));
             card.Child = sp;

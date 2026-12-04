@@ -58,7 +58,10 @@ namespace MarstekTray
         // ES.GetStatus counters, kWh (null = the station does not send it or sends 0)
         public double? GridInKwh, GridOutKwh, PvKwh, LoadKwh;
         public string Mode;
+        public bool ModeAsked;                    // ES.GetMode was asked in this pass (answered or not)
+        public Dictionary<string, object> ModeRaw;   // its result as it came (the laptop's state.json)
         public DateTime At = DateTime.Now;
+        public Dictionary<string, object> Raw;   // the ES.GetStatus result as it came (the laptop's state.json)
     }
 
     // Bat.GetStatus (asked rarely, firmware 150+ only)
@@ -82,10 +85,22 @@ namespace MarstekTray
         public const int DefaultPort = 30000;
         static readonly string[] ReadOnlyMethods = { "Marstek.GetDevice", "ES.GetStatus", "Bat.GetStatus", "ES.GetMode", "PV.GetStatus" };
         // Marstek's own library (aiomarstek, MIT; measured on Venus A v150 and Venus E 3.0): a request 0.5 s after an answer is lost, 1.5 s is always fine.
-        // One gate for all requests to stations: at least 1.5 s of silence after every exchange (answer or timeout).
+        // A gate per station (by IP, 03.12: several stations): at least 1.5 s of silence after every exchange with it (answer or timeout).
+        // Stations do not wait for each other: a dead one (timeouts) does not slow a live one down.
         public const int GapMs = 1500;
-        static readonly object gate = new object();
-        static DateTime lastExchange = DateTime.MinValue;
+        class Gate { public DateTime Last = DateTime.MinValue; }
+        static readonly Dictionary<string, Gate> gates = new Dictionary<string, Gate>();
+        // the local port 30000 is one per PC: requests sent from it go one at a time, whatever station they are for
+        static readonly object listenGate = new object();
+        static Gate GateFor(string ip)
+        {
+            lock (gates)
+            {
+                Gate g;
+                if (!gates.TryGetValue(ip ?? "", out g)) { g = new Gate(); gates[ip ?? ""] = g; }
+                return g;
+            }
+        }
         // Bat.GetStatus is suspected of resetting settings on firmware below 150 (taurgis issue #14): not sent there (and not when the firmware is unknown)
         public const int BatMinVer = 150;
         // Venus C / E 2.0: Local API and the CT meter share one Wi-Fi channel - frequent polling breaks Auto mode (taurgis);
@@ -168,12 +183,17 @@ namespace MarstekTray
 
         static Dictionary<string, object> Ask(string ip, int port, string method, int timeoutMs, bool fromListen)
         {
-            lock (gate)
+            Gate g = GateFor(ip);
+            lock (g)
             {
-                int wait = GapMs - (int)(DateTime.UtcNow - lastExchange).TotalMilliseconds;
+                int wait = GapMs - (int)(DateTime.UtcNow - g.Last).TotalMilliseconds;
                 if (wait > 0) Thread.Sleep(wait > GapMs ? GapMs : wait);
-                try { return AskNow(ip, port, method, timeoutMs, fromListen); }
-                finally { lastExchange = DateTime.UtcNow; }
+                try
+                {
+                    if (!fromListen) return AskNow(ip, port, method, timeoutMs, false);
+                    lock (listenGate) return AskNow(ip, port, method, timeoutMs, true);
+                }
+                finally { g.Last = DateTime.UtcNow; }
             }
         }
 
@@ -233,10 +253,17 @@ namespace MarstekTray
         // work mode (Auto / UPS / Manual / Passive), as the Local API reports it — asked rarely (window open, every 5th poll); stations drop packets: 3 tries
         public static string Mode(string ip, int port)
         {
+            Dictionary<string, object> res = ModeResult(ip, port);
+            return res == null ? null : Convert.ToString(Get(res, "mode"));
+        }
+
+        // the whole ES.GetMode result (null = no answer with "mode"); the laptop puts it into state.json as the old program did
+        public static Dictionary<string, object> ModeResult(string ip, int port)
+        {
             for (int i = 0; i < 3; i++)
             {
-                object v = Get(Ask(ip, port, "ES.GetMode", 2000), "mode");
-                if (v != null) return Convert.ToString(v);
+                Dictionary<string, object> res = Ask(ip, port, "ES.GetMode", 2000);
+                if (Get(res, "mode") != null) return res;
             }
             return null;
         }
@@ -247,24 +274,8 @@ namespace MarstekTray
             Dictionary<string, object> es = null;
             for (int i = 0; i < 3 && !Num(es, "bat_soc").HasValue; i++) es = Ask(ip, port, "ES.GetStatus", 2000);
             if (!Num(es, "bat_soc").HasValue) es = AskFromListenPort(ip, port, "ES.GetStatus", 2000);
-            double? soc = Num(es, "bat_soc");
-            if (soc.HasValue)
-            {
-                Reading r = new Reading();
-                r.Ok = true;
-                r.Soc = Clamp(soc.Value);
-                r.Grid = Num(es, "ongrid_power");
-                r.Backup = Num(es, "offgrid_power");
-                r.Solar = Num(es, "pv_power");
-                r.Battery = Num(es, "bat_power");
-                r.CapWh = Num(es, "bat_cap");
-                // counters: grid / load in Wh, solar in 0.01 kWh (Rev 3.1.2); 0 = not counted on this firmware (Venus A v148: solar always 0) -> not shown
-                r.GridInKwh = Kwh(Num(es, "total_grid_input_energy"), 0.001);
-                r.GridOutKwh = Kwh(Num(es, "total_grid_output_energy"), 0.001);
-                r.PvKwh = Kwh(Num(es, "total_pv_energy"), 0.01);
-                r.LoadKwh = Kwh(Num(es, "total_load_energy"), 0.001);
-                return r;
-            }
+            Reading got = FromEs(es);
+            if (got != null) return got;
             if (ver < BatMinVer) return new Reading();
             for (int i = 0; i < 2; i++)
             {
@@ -278,6 +289,28 @@ namespace MarstekTray
                 }
             }
             return new Reading();
+        }
+
+        // an ES.GetStatus result -> a reading (null without bat_soc); also the brother's state.json
+        public static Reading FromEs(Dictionary<string, object> es)
+        {
+            double? soc = Num(es, "bat_soc");
+            if (!soc.HasValue) return null;
+            Reading r = new Reading();
+            r.Ok = true;
+            r.Raw = es;
+            r.Soc = Clamp(soc.Value);
+            r.Grid = Num(es, "ongrid_power");
+            r.Backup = Num(es, "offgrid_power");
+            r.Solar = Num(es, "pv_power");
+            r.Battery = Num(es, "bat_power");
+            r.CapWh = Num(es, "bat_cap");
+            // counters: grid / load in Wh, solar in 0.01 kWh (Rev 3.1.2); 0 = not counted on this firmware (Venus A v148: solar always 0) -> not shown
+            r.GridInKwh = Kwh(Num(es, "total_grid_input_energy"), 0.001);
+            r.GridOutKwh = Kwh(Num(es, "total_grid_output_energy"), 0.001);
+            r.PvKwh = Kwh(Num(es, "total_pv_energy"), 0.01);
+            r.LoadKwh = Kwh(Num(es, "total_load_energy"), 0.001);
+            return r;
         }
 
         static double? Kwh(double? v, double k)

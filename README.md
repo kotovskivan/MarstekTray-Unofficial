@@ -21,6 +21,10 @@ The charge of your Marstek home battery, right next to the Windows clock.
 - **Finds the station by itself** in your home network — no IP to type. If it can't, its window shows step-by-step help (with pictures) and keeps searching; as soon as the station is found, it shows its data. Typing the IP is there too, as a last resort.
 - Charging / running on battery is shown right away, with the time to full or how long the charge lasts.
 - Battery temperature and energy left (firmware 150+), totals from / to the grid, solar and backup socket; sun per input PV1 … PV4 on Venus A / D.
+- **Several stations**: the station name is a list (choose / rename / remove), **+ Add station** — search or IP by hand; one icon per station if you like.
+- **Your own tray icon**: Settings → My icons → **Create your own** — body, fill, number, bar, signs, background, any colour or colour by charge; preview at 16–32 px. Icons can take turns.
+- Values at the top of the window (work mode, IP, how often it asks, firmware, temperature, totals) — 3 looks (**Grid / Chips / One line**), switch them right in the main window. The work mode comes from the station itself; if it does not report one, the line is not shown.
+- Energy flow diagram — 3 looks; lines are green while charging, red while discharging. Venus A extra battery modules are drawn under the Power Module (auto or **− N +**).
 - Gentle on the station: one request at a time with a 1.5 s pause. If the station stops answering, the window says what to do (firmware, Local API, port 30000).
 - On the first start it asks whether to start with Windows; no admin rights needed. Autostart, notifications, language, the icon — in **Settings** (the gear in the window or the flyout).
 - **Read-only.** It only asks the station for its status (`Marstek.GetDevice`, `ES.GetStatus`, `ES.GetMode`, `Bat.GetStatus`, `PV.GetStatus`). It never changes any setting of the station.

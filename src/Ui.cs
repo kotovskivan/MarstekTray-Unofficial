@@ -222,11 +222,88 @@ namespace MarstekTray
                         return;
                     }
                 case "/api/connect":
-                    s.Json(App.ConnectManual(b.TryGetValue("ip", out v) ? Convert.ToString(v) : ""));   // probe runs on this request thread
+                    {
+                        bool add = b.TryGetValue("add", out v) && v is bool && (bool)v;   // from the "Add station" screen
+                        s.Json(App.ConnectManual(b.TryGetValue("ip", out v) ? Convert.ToString(v) : "", add));   // probe runs on this request thread
+                        return;
+                    }
+                // several stations (03.12): choose / rename / remove / search for new / add a found one
+                case "/api/station/select":
+                case "/api/station/rename":
+                case "/api/station/remove":
+                    {
+                        int id = 0;
+                        if (b.TryGetValue("id", out v)) int.TryParse(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), out id);
+                        string name = b.TryGetValue("name", out v) ? Convert.ToString(v) : "";
+                        string path = r.Path;
+                        bool ok = false;
+                        App.UiCall(delegate
+                        {
+                            if (path == "/api/station/select") ok = App.SelectStation(id);
+                            else if (path == "/api/station/rename") ok = App.RenameStation(id, name);
+                            else ok = App.RemoveStation(id);
+                        });
+                        Dictionary<string, object> st = App.UiState();
+                        st["ok"] = ok;
+                        s.Json(st);
+                        return;
+                    }
+                case "/api/station/find":
+                    App.UiCall(delegate { App.FindNew(); });
+                    s.Json(App.UiState());
                     return;
+                case "/api/station/add":
+                    {
+                        string ip = b.TryGetValue("ip", out v) ? Convert.ToString(v) : "";
+                        App.UiCall(delegate { App.AddChoice(ip); });
+                        s.Json(App.UiState());
+                        return;
+                    }
                 case "/api/closing":
                     s.Json(new Dictionary<string, object>());
                     return;
+                case "/api/sborka":
+                    {
+                        // the icon builder preview: exactly what the tray will draw (Sborka.cs) — the window swaps its own preview for these
+                        Dictionary<string, object> spec = b.TryGetValue("spec", out v) ? v as Dictionary<string, object> : null;
+                        int low = 20;
+                        if (b.TryGetValue("low", out v)) int.TryParse(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), out low);
+                        List<object> png = new List<object>();
+                        if (spec != null && b.TryGetValue("items", out v) && v is System.Collections.IEnumerable)
+                            foreach (object o in (System.Collections.IEnumerable)v)
+                            {
+                                Dictionary<string, object> it = o as Dictionary<string, object>;
+                                if (it == null || png.Count >= 24) break;
+                                object x;
+                                int n = 16, soc = 67, phase = 0;
+                                if (it.TryGetValue("n", out x)) int.TryParse(Convert.ToString(x, System.Globalization.CultureInfo.InvariantCulture), out n);
+                                if (it.TryGetValue("soc", out x)) int.TryParse(Convert.ToString(x, System.Globalization.CultureInfo.InvariantCulture), out soc);
+                                if (it.TryGetValue("phase", out x)) int.TryParse(Convert.ToString(x, System.Globalization.CultureInfo.InvariantCulture), out phase);
+                                string st = it.TryGetValue("st", out x) ? Convert.ToString(x) : "dis";
+                                bool light = it.TryGetValue("light", out x) && x is bool && (bool)x;
+                                n = Math.Max(16, Math.Min(64, n));
+                                using (System.Drawing.Bitmap bm = Sborka.Draw(spec, st == "off" ? (int?)null : soc, st == "chg", st == "dis", low, st == "off", n, light, phase))
+                                using (MemoryStream ms = new MemoryStream())
+                                {
+                                    bm.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                                    png.Add("data:image/png;base64," + Convert.ToBase64String(ms.ToArray()));
+                                }
+                            }
+                        Dictionary<string, object> res = new Dictionary<string, object>();
+                        res["png"] = png;
+                        s.Json(res);
+                        return;
+                    }
+                case "/api/mine":
+                    {
+                        bool ok = false;
+                        App.UiCall(delegate { ok = App.SaveMine(b); });
+                        lock (previews) previews.Clear();
+                        Dictionary<string, object> st = App.UiState();
+                        st["ok"] = ok;
+                        s.Json(st);
+                        return;
+                    }
                 case "/api/set":
                     {
                         string key = b.TryGetValue("key", out v) ? Convert.ToString(v) : "";

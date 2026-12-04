@@ -7,10 +7,11 @@ NET=/c/Windows/Microsoft.NET/Framework64/v4.0.30319
 ICON=""
 [ -f "$HERE/res/app.ico" ] && [ "$NOICON" != "1" ] && ICON="-win32icon:$(cygpath -w "$HERE/res/app.ico")"
 OUTNAME="${OUTNAME:-MarstekTray}"
-mkdir -p "$HERE/build"
+OUTDIR="${OUTDIR:-build}"   # OUTDIR=build-top5 bash build.sh -> своя папка сборки
+mkdir -p "$HERE/$OUTDIR"
 MSYS_NO_PATHCONV=1 "$NET/csc.exe" -nologo -optimize- -platform:x64 -target:winexe $ICON $DEFINE \
   -win32manifest:"$(cygpath -w "$HERE/src/app.manifest")" \
-  -out:"$(cygpath -w "$HERE/build/$OUTNAME.exe")" \
+  -out:"$(cygpath -w "$HERE/$OUTDIR/$OUTNAME.exe")" \
   -resource:"$(cygpath -w "$HERE/web/index.html")",index.html \
   -resource:"$(cygpath -w "$HERE/res/stancii/stancii.json")",stancii.json \
   $(for f in "$HERE"/res/stancii/*.png; do echo "-resource:$(cygpath -w "$f"),stancii.$(basename "$f")"; done) \
@@ -18,4 +19,4 @@ MSYS_NO_PATHCONV=1 "$NET/csc.exe" -nologo -optimize- -platform:x64 -target:winex
   -r:"$(cygpath -w "$NET/WPF/PresentationCore.dll")" -r:"$(cygpath -w "$NET/WPF/PresentationFramework.dll")" \
   -r:"$(cygpath -w "$NET/WPF/WindowsBase.dll")" -r:"$(cygpath -w "$NET/WPF/WindowsFormsIntegration.dll")" \
   $(for f in "$HERE"/src/*.cs; do cygpath -w "$f"; done)
-ls -l "$HERE/build/$OUTNAME.exe"
+ls -l "$HERE/$OUTDIR/$OUTNAME.exe"

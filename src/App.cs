@@ -22,7 +22,11 @@ namespace MarstekTray
     static class Program
     {
         public const string Version = "1.0.0";
-#if DEMO
+#if STEND
+        // stand build (04.12, laptop / PC roles): one instance per folder, settings in %TEMP%\MarstekTray-stend-<folder>, test Run key
+        public static readonly string Id = "Local\\MarstekTrayStend-" + StendTag;
+        public static string StendTag { get { return ((uint)System.IO.Path.GetDirectoryName(Application.ExecutablePath).ToLowerInvariant().GetHashCode()).ToString("x8"); } }
+#elif DEMO
         // demo build for showing the windows: the search never finds a station, settings in %TEMP%, no autostart
         const string Id = "Local\\MarstekTrayUnofficialDemo";
 #elif PROBA
@@ -31,9 +35,9 @@ namespace MarstekTray
 #else
         const string Id = "Local\\MarstekTrayUnofficial";
 #endif
-        const string MutexName = Id;
-        public const string ShowEvent = Id + ".Show";
-        public const string QuitEvent = Id + ".Quit";
+        static readonly string MutexName = Id;
+        public static readonly string ShowEvent = Id + ".Show";
+        public static readonly string QuitEvent = Id + ".Quit";
 
         [STAThread]
         static int Main(string[] args)
@@ -161,7 +165,7 @@ namespace MarstekTray
         }
     }
 
-    class TrayApp : ApplicationContext
+    partial class TrayApp : ApplicationContext
     {
         readonly Config cfg;
         readonly NotifyIcon tray;
@@ -174,32 +178,23 @@ namespace MarstekTray
         DateTime searchEnd = DateTime.MinValue;
         System.Windows.Forms.Timer fast;
 
-        bool polling, searching, exiting;
-        int fails;
-        Reading last;
+        // several stations (03.12): one StationRun per station of the settings, each on its own timer (Tick)
+        readonly List<StationRun> runs = new List<StationRun>();
+        bool searching, exiting;
         DateTime lastSearch = DateTime.MinValue;
         string lastTip = "";
-        DateTime pollAt = DateTime.MinValue;
-        string mode;
-        int pollNo;
-        // trend / notifications
-        int? lastSoc, peak;
-        int dir, fallingPolls;
-        DateTime dirAt;
-        bool batSent, lowSent;
-        // a lone 0 % right after a higher charge: firmwares send it now and then (aiomarstek keeps the old value until 0 repeats)
-        bool zeroOnce;
-        // rare extra reads: PV inputs (Venus A / D, not more than every ~2 min), battery details (firmware 150+, every 5 min), firmware once
-        List<PvInput> pvInputs;
-        DateTime pvAt = DateTime.MinValue, pvGot = DateTime.MinValue;
-        BatInfo batInfo;
-        DateTime batAt = DateTime.MinValue;
-        bool verAsked;
+        // "Add station": the search for new ones (the window shows found / already added)
+        bool addSearching;
+        List<Device> addFound = new List<Device>();
+        // the popup at the clock shows this station
+        StationRun flyRun;
 
         public TrayApp(bool fromAutostart)
         {
             silent = fromAutostart;
             cfg = Config.Load();
+            RoleInit();   // the brother's laptop / PC (data\config.json next to the exe): Noutbuk.cs
+            foreach (StationCfg c in cfg.Stations) runs.Add(new StationRun(c));
             Lang.Set(cfg.Lang);
             ui = new Control();
             ui.CreateControl();
@@ -209,12 +204,16 @@ namespace MarstekTray
             tray.Icon = Icons.Make(cfg.Icon, null, false, false, cfg.Low, true);
             tray.Text = "Marstek: " + Lang.T("searching");
             // own Windows 11 popups (Vsplyvashka.cs): left click = the flyout, right click = the menu
-            tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) LeftClick(); else if (e.Button == MouseButtons.Right) RightClick(); };
+            tray.MouseClick += delegate(object s, MouseEventArgs e) { StationRun r = MainRun(); if (e.Button == MouseButtons.Left) LeftClick(r); else if (e.Button == MouseButtons.Right) RightClick(r); };
             // the taskbar turned light / dark: the icon follows
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += delegate { Post(UpdateIcon); };
+#if STEND
+            tray.Visible = Environment.GetEnvironmentVariable("MARSTEK_STEND_NOTRAY") != "1";   // stand on Vanya's PC: no icon at his clock
+#else
             tray.Visible = true;
+#endif
 
-            if (!cfg.Existed) cfg.Save();
+            if (!cfg.Existed || cfg.Migrated) cfg.Save();
             if (cfg.AutostartAsked && cfg.Autostart) Autostart.Set(true);   // a new install: only after the answer in the window
 
             showEv = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEvent);
@@ -227,15 +226,37 @@ namespace MarstekTray
             timer.Tick += delegate { Tick(); };
             timer.Start();
             // while the window is open and there is no station yet: search again and again (the window closes when found)
+            // свой значок «по черзі з цифрою»: каждые 2 с цифра <-> знак (только когда в этом состоянии есть знак)
+            phaseTimer = new System.Windows.Forms.Timer();
+            phaseTimer.Interval = 2000;
+            phaseTimer.Tick += delegate
+            {
+                // several stations: blinks when at least one icon at the clock has a sign in its state
+                bool alt = false;
+                foreach (StationRun r in runs)
+                {
+                    if (r.icon == null && r != MainRun()) continue;
+                    int? psoc = (!r.Offline && r.last != null) ? (int?)r.last.Soc : null;
+                    string ptc = r.TrendCode();
+                    alt |= Sborka.Alternates(MoiZnachki.Spec(cfg.Icon), psoc, ptc == "charging", ptc == "discharging", cfg.Low, psoc == null);
+                }
+                if (!alt && Znachki.Phase == 0) { phaseLogged = false; return; }
+                if (alt && !phaseLogged) { phaseLogged = true; Log.Write("icon: " + cfg.Icon + " by turns with the number (2 s)"); }
+                Znachki.Phase = alt ? 1 - Znachki.Phase : 0;
+                UpdateIcon();
+            };
+            phaseTimer.Start();
             fast = new System.Windows.Forms.Timer();
             fast.Interval = 2000;
             fast.Tick += delegate { if (!cfg.HasStation && Ui.IsOpen && !searching && choices.Count < 2 && (DateTime.Now - searchEnd).TotalSeconds >= 4) Search(false); };
             fast.Start();
 
             Ui.Start(this);
-            Shortcut.Ensure();
-            if (cfg.HasStation) { Poll(); if (!silent) OpenMain(); }
-            else Search(!silent);
+            if (!Rol.On) Shortcut.Ensure();   // the brother's laptop / PC: no Start menu shortcut (04.12)
+            SyncIcons();
+            RoleStart();
+            if (cfg.HasStation) { foreach (StationRun r in runs) Poll(r); if (!silent && !Rol.On) OpenMain(); }   // laptop / PC: no window by itself (Vanya may be playing)
+            else if (!Rol.On) Search(!silent);
         }
 
         void Post(MethodInvoker m)
@@ -243,159 +264,274 @@ namespace MarstekTray
             try { if (!exiting) ui.BeginInvoke(m); } catch { }
         }
 
+        // the selected station (the window, the single icon); null = no station yet
+        StationRun Sel
+        {
+            get
+            {
+                StationCfg c = cfg.Sel;
+                foreach (StationRun r in runs) if (r.Cfg == c) return r;
+                return null;
+            }
+        }
+
+        StationRun RunById(int id) { foreach (StationRun r in runs) if (r.Cfg.Id == id) return r; return null; }
+
+        // the main icon shows the selected station, or (one icon per station) the first one
+        StationRun MainRun() { return cfg.IconEach && runs.Count > 0 ? runs[0] : Sel; }
+
+        // each station on its own timer: due by its own poll interval
         void Tick()
         {
-            if (cfg.HasStation) { if ((DateTime.Now - pollAt).TotalSeconds >= EffPoll() - 1) Poll(); }
-            else if (!Ui.IsOpen && (DateTime.Now - lastSearch).TotalMinutes >= 3) Search(false);
+            if (cfg.HasStation) { foreach (StationRun r in runs.ToArray()) if ((DateTime.Now - r.pollAt).TotalSeconds >= r.EffPoll() - 1) Poll(r); }
+            else if (!Rol.On && !Ui.IsOpen && (DateTime.Now - lastSearch).TotalMinutes >= 3) Search(false);
         }
 
         // ---------- station ----------
 
-        void Poll()
+        void Poll(StationRun s)
         {
-            if (polling || !cfg.HasStation) return;
-            polling = true;
-            pollAt = DateTime.Now;
-            string ip = cfg.Ip;
-            int port = cfg.Port;
-            bool wantMode = mode == null || Ui.IsOpen || pollNo % 5 == 0;
-            pollNo++;
-            int ver = cfg.Ver;
-            string name = cfg.Name;
-            bool wantVer = ver == 0 && !verAsked;
-            if (wantVer) verAsked = true;
-            bool wantPv = Station.HasPvInputs(cfg.Name) && (DateTime.Now - pvAt).TotalSeconds >= 110;
-            if (wantPv) pvAt = DateTime.Now;
-            bool wantBat = (DateTime.Now - batAt).TotalMinutes >= 5;
+            if (s.polling) return;
+            if (!RoleMayPoll(s)) { s.manualPoll = false; return; }   // the laptop: not sooner than its interval; a PC: never
+            s.polling = true;
+            s.pollAt = DateTime.Now;
+            string ip = s.Cfg.Ip;
+            int port = s.Cfg.Port;
+            bool wantMode = RoleWantMode(s, ((s.mode == null || (Ui.IsOpen && s == Sel)) && s.modeMiss < 2) || s.pollNo % 5 == 0);
+            s.pollNo++;
+            int ver = s.Cfg.Ver;
+            string name = s.Cfg.Name;
+            bool wantVer = ver == 0 && !s.verAsked;
+            if (wantVer) s.verAsked = true;
+            bool wantPv = RoleWantPv(s, Station.HasPvInputs(name) && (DateTime.Now - s.pvAt).TotalSeconds >= 110);
+            if (wantPv) s.pvAt = DateTime.Now;
+            bool wantBat = (DateTime.Now - s.batAt).TotalMinutes >= 5;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                // one request at a time, 1.5 s of silence between them (Station.Ask)
+                // one request at a time to this station, 1.5 s of silence between them (Station.Ask; other stations do not wait)
                 Reading r = Station.Read(ip, port, Station.BatVer(name, ver));
                 int newVer = r.Ok && wantVer ? Station.Firmware(ip, port) : 0;
                 int v = ver > 0 ? ver : newVer;
-                if (r.Ok && wantMode) r.Mode = Station.Mode(ip, port);
+                if (r.Ok && wantMode)
+                {
+                    r.ModeAsked = true;
+                    r.ModeRaw = Station.ModeResult(ip, port);
+                    if (r.ModeRaw != null) r.Mode = Convert.ToString(r.ModeRaw["mode"]);
+                }
                 List<PvInput> pv = r.Ok && wantPv ? Station.Solar(ip, port) : null;
                 BatInfo bi = r.Ok && wantBat && Station.BatVer(name, v) > 0 ? Station.Battery(ip, port, v) : null;
                 Post(delegate
                 {
-                    polling = false;
-                    if (r.Mode != null) mode = r.Mode;
-                    if (newVer > 0 && cfg.HasStation && cfg.Ip == ip) { cfg.Ver = newVer; cfg.Save(); Log.Write("firmware " + newVer); }
-                    if (pv != null) { pvInputs = pv; pvGot = DateTime.Now; }
-                    if (r.Ok && wantBat && Station.BatVer(name, v) > 0) batAt = DateTime.Now;
-                    if (bi != null) batInfo = bi;
-                    OnReading(r);
+                    s.polling = false;
+                    if (!runs.Contains(s)) return;   // removed meanwhile
+                    if (r.Mode != null) s.mode = r.Mode;
+                    if (r.ModeAsked) s.modeMiss = r.Mode != null ? 0 : s.modeMiss + 1;
+                    if (newVer > 0 && s.Cfg.Ip == ip) { s.Cfg.Ver = newVer; cfg.Save(); Log.Write("firmware " + newVer + " (" + ip + ")"); }
+                    if (pv != null) { s.pvInputs = pv; s.pvGot = DateTime.Now; }
+                    if (r.Ok && wantBat && Station.BatVer(name, v) > 0) s.batAt = DateTime.Now;
+                    if (bi != null) s.batInfo = bi;
+                    OnReading(s, r);
                 });
             });
         }
 
-        void OnReading(Reading r)
+        void OnReading(StationRun s, Reading r)
         {
-            if (manualPoll)
+            if (s.manualPoll)
             {
-                manualPoll = false;
-                refMsg = r.Ok ? Lang.T("w_a_ref_ok").Replace("{0}", DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)) : Lang.T("w_a_ref_fail");
-                refErr = !r.Ok; refAt = DateTime.Now;
+                s.manualPoll = false;
+                s.refMsg = r.Ok ? Lang.T("w_a_ref_ok").Replace("{0}", DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture)) : Lang.T("w_a_ref_fail");
+                s.refErr = !r.Ok; s.refAt = DateTime.Now;
             }
             if (r.Ok)
             {
-                if (r.Soc == 0 && last != null && last.Soc >= 10 && !zeroOnce)
+                if (r.Soc == 0 && s.last != null && s.last.Soc >= 10 && !s.zeroOnce)
                 {
-                    zeroOnce = true;
-                    Log.Write("0 % right after " + last.Soc + " %: kept the old value until 0 repeats");
-                    r.Soc = last.Soc;
+                    s.zeroOnce = true;
+                    Log.Write("0 % right after " + s.last.Soc + " % (" + s.Cfg.Ip + "): kept the old value until 0 repeats");
+                    r.Soc = s.last.Soc;
                 }
-                else if (r.Soc != 0) zeroOnce = false;
+                else if (r.Soc != 0) s.zeroOnce = false;
                 // Venus A v148 sends pv_power 0 always: the sum of the PV inputs instead (when they are fresh)
-                double pvSum = PvSum();
+                double pvSum = s.PvSum();
                 if ((r.Solar ?? 0) <= 0 && pvSum > 0) r.Solar = pvSum;
-                if (fails >= 3) Log.Write("station answers again: " + cfg.Ip);
-                fails = 0;
-                last = r;
-                Track(r.Soc);
-                Flow(r);
+                if (s.fails >= 3) Log.Write("station answers again: " + s.Cfg.Ip);
+                s.fails = 0;
+                s.last = r;
+                Track(s, r.Soc);
+                s.Flow(r);
             }
             else
             {
-                fails++;
-                if (fails == 1 || fails % 10 == 0) Log.Write("no answer from " + cfg.Ip + ":" + cfg.Port + " (" + fails + ")");
-                if (fails % 3 == 0) FindAgain();
+                s.fails++;
+                if (s.fails == 1 || s.fails % 10 == 0) Log.Write("no answer from " + s.Cfg.Ip + ":" + s.Cfg.Port + " (" + s.fails + ")");
+                if (s.fails % 3 == 0 && RoleMayFind()) FindAgain(s);
             }
-            UpdateIcon();
+            UpdateIcon(s);
+            RoleAfterPass(s, r);
         }
 
-        // the station's address may have changed (DHCP): look for the same station (by its MAC) again
-        void FindAgain()
+        // one network search at a time (broadcast + /24): whoever asks while it runs gets the same answer
+        List<Action<List<Device>>> findWaiters = new List<Action<List<Device>>>();
+        void FindAll(Action<List<Device>> done)
         {
+            findWaiters.Add(done);
             if (searching) return;
             searching = true;
-            string mac = cfg.Mac;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 List<Device> f = Station.FindAll();
                 Post(delegate
                 {
                     searching = false;
-                    Device hit = null;
-                    foreach (Device d in f)
-                        if ((mac.Length > 0 && string.Equals(d.Mac, mac, StringComparison.OrdinalIgnoreCase)) || (mac.Length == 0 && f.Count == 1)) hit = d;
-                    if (hit != null && (hit.Ip != cfg.Ip || hit.Port != cfg.Port))
-                    {
-                        Log.Write("station moved: " + cfg.Ip + " -> " + hit.Ip);
-                        cfg.Ip = hit.Ip;
-                        cfg.Port = hit.Port;
-                        if (hit.Ver > 0) cfg.Ver = hit.Ver;
-                        cfg.Save();
-                        Poll();
-                    }
+                    List<Action<List<Device>>> w = findWaiters;
+                    findWaiters = new List<Action<List<Device>>>();
+                    foreach (Action<List<Device>> a in w) a(f);
                 });
             });
         }
 
+        // the station's address may have changed (DHCP): look for the same station (by its MAC) again.
+        // Several stations: only by MAC, and never onto the address of another own station.
+        void FindAgain(StationRun s)
+        {
+            if (s.finding) return;
+            s.finding = true;
+            string mac = s.Cfg.Mac;
+            FindAll(delegate(List<Device> f)
+            {
+                s.finding = false;
+                if (!runs.Contains(s)) return;
+                Device hit = null;
+                foreach (Device d in f)
+                {
+                    bool same = mac.Length > 0 ? string.Equals(d.Mac, mac, StringComparison.OrdinalIgnoreCase) : runs.Count == 1 && f.Count == 1;
+                    if (!same) continue;
+                    bool taken = false;
+                    foreach (StationRun o in runs) if (o != s && o.Cfg.Ip == d.Ip && o.Cfg.Port == d.Port) taken = true;
+                    if (!taken) hit = d;
+                }
+                if (hit != null && (hit.Ip != s.Cfg.Ip || hit.Port != s.Cfg.Port))
+                {
+                    Log.Write("station moved: " + s.Cfg.Ip + " -> " + hit.Ip);
+                    s.Cfg.Ip = hit.Ip;
+                    s.Cfg.Port = hit.Port;
+                    if (hit.Ver > 0) s.Cfg.Ver = hit.Ver;
+                    cfg.Save();
+                    Poll(s);
+                }
+            });
+        }
+
+        // no station yet: look for one (one found -> it, several -> the window asks)
+        bool searchAsked;
         void Search(bool showWindow)
         {
-            if (showWindow) Ui.Open("search");
-            if (searching) return;
-            searching = true;
+            if (showWindow) { if (cfg.HasStation) { FindNew(); Ui.Open("find"); } else Ui.Open("search"); }
+            if (cfg.HasStation || searchAsked) return;
+            searchAsked = true;
             lastSearch = DateTime.Now;
-            UpdateIcon();
-            ThreadPool.QueueUserWorkItem(delegate
+            FindAll(delegate(List<Device> f)
             {
-                List<Device> f = Station.FindAll();
-                Post(delegate
-                {
-                    searching = false;
-                    searchEnd = DateTime.Now;
-                    if (cfg.HasStation) return;
-                    searches++;
-                    if (f.Count == 1) UseDevice(f[0], true);
-                    else if (f.Count > 1) { choices = f; Ui.Open("search"); }
-                    UpdateIcon();
-                });
+                searchAsked = false;
+                searchEnd = DateTime.Now;
+                if (cfg.HasStation) return;
+                searches++;
+                if (f.Count == 1) AddStation(f[0], true);
+                else if (f.Count > 1) { choices = f; Ui.Open("search"); }
+                UpdateIcon();
             });
+            UpdateIcon();
         }
 
-        public void UseDevice(Device d, bool announce)
+        StationRun Known(Device d) { foreach (StationRun r in runs) if (r.Is(d)) return r; return null; }
+
+        // a station into the list (not instead of the old one); it becomes the selected one. Already in the list: just selected.
+        public StationRun AddStation(Device d, bool announce)
         {
-            cfg.Ip = d.Ip;
-            cfg.Port = d.Port;
-            cfg.Mac = d.Mac;
-            cfg.Name = d.Name;
-            cfg.Ver = d.Ver;
+            StationRun had = Known(d);
+            if (had != null) { cfg.Selected = had.Cfg.Id; cfg.Save(); UpdateIcon(); return had; }
+            bool first = runs.Count == 0;
+            StationCfg c = new StationCfg();
+            c.Id = cfg.NextId(); c.Ip = d.Ip; c.Port = d.Port; c.Mac = d.Mac ?? ""; c.Name = d.Name; c.Ver = d.Ver;
+            if (!first) c.Poll = Config.SafePoll;
+            cfg.Stations.Add(c);
+            cfg.Selected = c.Id;
             cfg.Save();
-            Log.Write("station: " + d + " mac=" + d.Mac + " fw=" + d.Ver);
-            pvInputs = null; batInfo = null; verAsked = false; zeroOnce = false;
-            pvAt = batAt = DateTime.MinValue;
-            last = null;
-            fails = 0;
-            lastSoc = peak = null;
-            dir = 0;
-            batSent = lowSent = false;
+            StationRun s = new StationRun(c);
+            runs.Add(s);
+            Log.Write("station " + c.Id + ": " + d + " mac=" + d.Mac + " fw=" + d.Ver + " (stations: " + runs.Count + ")");
             choices = new List<Device>();
-            if (announce) Balloon(Lang.T("found_title"), Lang.F("found_text", d.Model(), d.Address()), ToolTipIcon.Info);
-            if (Ui.IsOpen) Ui.View = "main";
-            Poll();
+            if (announce) Balloon(null, Lang.T("found_title"), Lang.F("found_text", d.Model(), d.Address()), ToolTipIcon.Info);
+            if (first && Ui.IsOpen) Ui.View = "main";
+            SyncIcons();
+            Poll(s);
             UpdateIcon();
+            return s;
+        }
+
+        // ---------- several stations: choose / rename / remove (window) ----------
+
+        public bool SelectStation(int id)
+        {
+            StationRun s = RunById(id);
+            if (s == null) return false;
+            if (cfg.Selected != id) { cfg.Selected = id; cfg.Save(); Log.Write("selected station " + id + " (" + s.Cfg.Ip + ")"); }
+            if (s.mode == null && s.modeMiss < 2 && !s.polling && (DateTime.Now - s.pollAt).TotalSeconds >= 30) Poll(s);
+            UpdateIcon();
+            return true;
+        }
+
+        public bool RenameStation(int id, string name)
+        {
+            StationRun s = RunById(id);
+            if (s == null) return false;
+            string l = StationCfg.CleanLabel(name);
+            if (l == Device.Pretty(s.Cfg.Name)) l = "";   // the model name itself = no own name
+            s.Cfg.Label = l;
+            cfg.Save();
+            Log.Write("station " + id + " renamed");
+            UpdateIcon();
+            return true;
+        }
+
+        // only from this program: the station itself and its Marstek settings stay as they are
+        public bool RemoveStation(int id)
+        {
+            StationRun s = RunById(id);
+            if (s == null) return false;
+            runs.Remove(s);
+            cfg.Stations.Remove(s.Cfg);
+            if (s.icon != null) { s.icon.Visible = false; s.icon.Dispose(); s.icon = null; }
+            if (flyRun == s) { Vsplyvashka.CloseAll(); flyRun = null; }
+            if (cfg.Sel != null) cfg.Selected = cfg.Sel.Id; else cfg.Selected = 0;
+            cfg.Save();
+            Log.Write("station " + id + " removed (" + s.Cfg.Ip + "), left: " + runs.Count);
+            if (runs.Count == 0)
+            {
+                // the last one: as the first start — search
+                searches = 0;
+                choices = new List<Device>();
+                Ui.View = "search";
+                Search(false);
+            }
+            SyncIcons();
+            UpdateIcon();
+            return true;
+        }
+
+        // the "Add station" screen: search for new ones (found ones already in the list come back marked)
+        public void FindNew()
+        {
+            addSearching = true;
+            addFound = new List<Device>();
+            FindAll(delegate(List<Device> f) { addSearching = false; addFound = f; });
+        }
+
+        public void AddChoice(string address)
+        {
+            foreach (Device d in addFound)
+                if (d.Address() == address && Known(d) == null) { AddStation(d, false); return; }
         }
 
         // ---------- for the window (Ui.cs) ----------
@@ -414,6 +550,7 @@ namespace MarstekTray
 
         Dictionary<string, object> State()
         {
+            StationRun sel = Sel;
             Dictionary<string, object> d = new Dictionary<string, object>();
             d["version"] = Program.Version;
             d["lang"] = Lang.Current;
@@ -435,46 +572,92 @@ namespace MarstekTray
             d["autostart"] = cfg.Autostart && Autostart.IsOn();
             d["askAutostart"] = !cfg.AutostartAsked;
             d["icon"] = cfg.Icon;
+            d["topView"] = cfg.TopView;
+            d["topHide"] = cfg.TopHide;
+            d["flowView"] = cfg.FlowView;
+            d["batteries"] = cfg.Batteries;
+            d["iconEach"] = cfg.IconEach;
             d["lightTaskbar"] = Znachki.LightTaskbar();
             List<object> icons = new List<object>();
             foreach (string k in Znachki.Keys) icons.Add(Pair(k, Znachki.Name(k, Lang.Current)));
             d["icons"] = icons;
+            d["mine"] = MoiZnachki.ForUi();
             d["pollText"] = PollText(EffPoll());
             d["ctShared"] = cfg.HasStation && Station.SharesCt(cfg.Name);
-            if (cfg.HasStation)
+            if (sel != null)
             {
                 Dictionary<string, object> s = new Dictionary<string, object>();
-                s["model"] = Device.Pretty(cfg.Name);
-                s["modelKey"] = Stancii.KeyFor(cfg.Name);
-                s["ip"] = cfg.Port == Station.DefaultPort ? cfg.Ip : cfg.Ip + ":" + cfg.Port;
+                Reading last = sel.last;
+                s["id"] = sel.Cfg.Id;
+                s["name"] = sel.Cfg.Shown;
+                s["model"] = Device.Pretty(sel.Cfg.Name);
+                s["modelKey"] = Stancii.KeyFor(sel.Cfg.Name);
+                s["ip"] = IpText(sel.Cfg);
                 s["soc"] = last != null ? (object)last.Soc : null;
                 s["pct"] = last != null ? Lang.Pct(last.Soc) : "";
-                s["status"] = last != null ? Trend() : "";
-                s["trend"] = last != null ? TrendCode() : "";
-                s["online"] = !Offline;
+                s["status"] = last != null ? sel.Trend() : "";
+                s["trend"] = last != null ? sel.TrendCode() : "";
+                s["online"] = !sel.Offline;
                 s["updated"] = last != null ? last.At.ToString("HH:mm", CultureInfo.InvariantCulture) : "";
                 s["grid"] = last != null ? (object)last.Grid : null;
-                s["gridIn"] = GridIn();
-                s["eta"] = Eta();
+                s["gridIn"] = sel.GridIn();
+                s["eta"] = sel.Eta();
                 s["backup"] = last != null ? (object)last.Backup : null;
                 s["solar"] = last != null ? (object)last.Solar : null;
                 s["battery"] = last != null ? (object)last.Battery : null;
-                double? capWh = CapWh();
+                double? capWh = sel.CapWh();
                 s["cap"] = capWh.HasValue ? (object)Math.Round(capWh.Value / 1000.0, 2) : null;
-                double? leftWh = LeftWh();
+                double? leftWh = sel.LeftWh();
                 s["left"] = leftWh.HasValue ? (object)Math.Round(leftWh.Value / 1000.0, 2) : null;
-                s["fw"] = cfg.Ver > 0 ? (object)cfg.Ver : null;
-                s["fwOld"] = cfg.Ver > 0 && cfg.Ver < Station.MinGoodVer(cfg.Name);
-                s["temp"] = batInfo != null && batInfo.Temp.HasValue && (DateTime.Now - batInfo.At).TotalMinutes < 20 ? (object)Math.Round(batInfo.Temp.Value, 1) : null;
-                s["energy"] = Energy();
-                s["pv"] = PvList();
-                s["mode"] = mode;
-                s["canRefresh"] = !polling && (DateTime.Now - pollAt).TotalSeconds >= 30;
-                s["refMsg"] = RefNow;
-                s["refErr"] = refErr;
+                s["fw"] = sel.Cfg.Ver > 0 ? (object)sel.Cfg.Ver : null;
+                s["temp"] = sel.batInfo != null && sel.batInfo.Temp.HasValue && (DateTime.Now - sel.batInfo.At).TotalMinutes < 20 ? (object)Math.Round(sel.batInfo.Temp.Value, 1) : null;
+                s["energy"] = sel.Energy();
+                s["pv"] = sel.PvList();
+                s["mode"] = sel.mode;   // null = the station does not report a mode -> the window hides the row
+                s["canRefresh"] = !sel.polling && (Rol.On ? ManualLeft(sel) == 0 : (DateTime.Now - sel.pollAt).TotalSeconds >= 30);
+                s["refMsg"] = sel.RefNow;
+                s["refErr"] = sel.refErr;
                 d["station"] = s;
             }
             else d["station"] = null;
+            // all stations, for the list under the name and in the settings
+            List<object> all = new List<object>();
+            foreach (StationRun r in runs)
+            {
+                Dictionary<string, object> x = new Dictionary<string, object>();
+                x["id"] = r.Cfg.Id;
+                x["name"] = r.Cfg.Shown;
+                x["model"] = Device.Pretty(r.Cfg.Name);
+                x["modelKey"] = Stancii.KeyFor(r.Cfg.Name);
+                x["ip"] = IpText(r.Cfg);
+                x["soc"] = r.last != null ? (object)r.last.Soc : null;
+                x["trend"] = r.last != null ? r.TrendCode() : "";
+                x["online"] = !r.Offline;
+                double? cw = r.CapWh();
+                x["cap"] = cw.HasValue ? (object)Math.Round(cw.Value / 1000.0, 2) : null;
+                x["batteries"] = r.Cfg.Batteries;
+                x["selected"] = r == sel;
+                all.Add(x);
+            }
+            d["stations"] = all;
+            // "Add station": what the search found; the ones already in the list are marked (with their own name)
+            Dictionary<string, object> add = new Dictionary<string, object>();
+            add["searching"] = addSearching;
+            List<object> found = new List<object>();
+            foreach (Device c in addFound)
+            {
+                StationRun k = Known(c);
+                Dictionary<string, object> x = new Dictionary<string, object>();
+                x["model"] = c.Model();
+                x["modelKey"] = Stancii.KeyFor(c.Model());
+                x["ip"] = c.Address();
+                x["mac"] = c.Mac;
+                x["added"] = k != null;
+                x["name"] = k != null ? k.Cfg.Shown : "";
+                found.Add(x);
+            }
+            add["found"] = found;
+            d["add"] = add;
             List<object> ch = new List<object>();
             foreach (Device c in choices)
             {
@@ -489,6 +672,8 @@ namespace MarstekTray
             return d;
         }
 
+        static string IpText(StationCfg c) { return c.Port == Station.DefaultPort ? c.Ip : c.Ip + ":" + c.Port; }
+
         static Dictionary<string, object> Pair(string code, string name)
         {
             Dictionary<string, object> p = new Dictionary<string, object>();
@@ -497,31 +682,23 @@ namespace MarstekTray
             return p;
         }
 
-        // "search again" from the window: forget the station and look for one
+        // the old "search again" (the "Your station" screen): with several stations nothing is forgotten — the "Add station" screen instead
         public void Research()
         {
-            Log.Write("search again from the window (was " + cfg.Ip + ")");
-            cfg.Ip = cfg.Mac = cfg.Name = "";
-            cfg.Ver = 0;
-            cfg.Port = Station.DefaultPort;
-            cfg.Save();
-            last = null;
-            fails = 0;
-            searches = 0;
-            choices = new List<Device>();
-            Ui.View = "search";
-            UpdateIcon();
-            Search(false);
+            Log.Write("search again from the window -> add station");
+            if (!cfg.HasStation) { searches = 0; choices = new List<Device>(); Ui.View = "search"; Search(false); return; }
+            FindNew();
+            Ui.Open("find");
         }
 
         public void UseChoice(string address)
         {
             foreach (Device d in choices)
-                if (d.Address() == address) { UseDevice(d, true); return; }
+                if (d.Address() == address) { AddStation(d, true); return; }
         }
 
-        // manual IP from the window; runs on the request thread (the probe takes up to 8 s)
-        public Dictionary<string, object> ConnectManual(string text)
+        // manual IP from the window; runs on the request thread (the probe takes up to 8 s). add: from the "Add station" screen
+        public Dictionary<string, object> ConnectManual(string text, bool add)
         {
             Dictionary<string, object> res = new Dictionary<string, object>();
             string s = (text ?? "").Trim();
@@ -543,6 +720,14 @@ namespace MarstekTray
             }
             string addr = a.ToString();
             string shown = port == Station.DefaultPort ? addr : addr + ":" + port;
+            bool known = false;
+            UiCall(delegate { foreach (StationRun r in runs) if (r.Cfg.Ip == addr && r.Cfg.Port == port) known = true; });
+            if (known)
+            {
+                res["ok"] = false;
+                res["text"] = Lang.T("w_st_already_ip").Replace("{0}", shown);
+                return res;
+            }
             Device dev = Station.Probe(addr, port);
             if (dev == null)
             {
@@ -551,7 +736,16 @@ namespace MarstekTray
                 res["text"] = Lang.F("noanswer", shown);
                 return res;
             }
-            UiCall(delegate { UseDevice(dev, true); });
+            // the same station under another address (by MAC): already in the list
+            bool same = false;
+            UiCall(delegate { same = Known(dev) != null; });
+            if (same && add)
+            {
+                res["ok"] = false;
+                res["text"] = Lang.T("w_st_already_ip").Replace("{0}", shown);
+                return res;
+            }
+            UiCall(delegate { AddStation(dev, !add); });
             res["ok"] = true;
             res["text"] = dev.ToString();
             return res;
@@ -559,293 +753,158 @@ namespace MarstekTray
 
         // ---------- trend and notifications ----------
 
-        void Track(int soc)
+        void Track(StationRun s, int soc)
         {
             DateTime now = DateTime.Now;
-            if (lastSoc.HasValue)
+            if (s.lastSoc.HasValue)
             {
-                if (soc > lastSoc.Value) { dir = 1; dirAt = now; peak = soc; batSent = false; fallingPolls = 0; }
-                else if (soc < lastSoc.Value) { dir = -1; dirAt = now; }
+                if (soc > s.lastSoc.Value) { s.dir = 1; s.dirAt = now; s.peak = soc; s.batSent = false; s.fallingPolls = 0; }
+                else if (soc < s.lastSoc.Value) { s.dir = -1; s.dirAt = now; }
             }
-            if (!peak.HasValue || soc > peak.Value) peak = soc;
+            if (!s.peak.HasValue || soc > s.peak.Value) s.peak = soc;
             // charge going down: 1 point below the peak (2 near 100% — stations dip 100 -> 99 while full), seen twice in a row
-            int need = peak.Value >= 99 ? 2 : 1;
-            if (peak.Value - soc >= need) fallingPolls++; else fallingPolls = 0;
-            if (fallingPolls >= 2 && !batSent)
+            int need = s.peak.Value >= 99 ? 2 : 1;
+            if (s.peak.Value - soc >= need) s.fallingPolls++; else s.fallingPolls = 0;
+            if (s.fallingPolls >= 2 && !s.batSent)
             {
-                batSent = true;
-                Log.Write("charge going down: " + peak + " -> " + soc);
-                if (cfg.NotifyBattery) Balloon(Lang.T("bat_title"), Lang.F("bat_text", Lang.Pct(soc)), ToolTipIcon.Info);
+                s.batSent = true;
+                Log.Write("charge going down (" + s.Cfg.Ip + "): " + s.peak + " -> " + soc);
+                if (cfg.NotifyBattery) Balloon(s, Named(s, Lang.T("bat_title")), Lang.F("bat_text", Lang.Pct(soc)), ToolTipIcon.Info);
             }
-            if (soc <= cfg.Low && !lowSent)
+            if (soc <= cfg.Low && !s.lowSent)
             {
-                lowSent = true;
-                Log.Write("low charge: " + soc);
-                if (cfg.NotifyLow) Balloon(Lang.T("low_title"), Lang.F("low_text", Lang.Pct(soc)), ToolTipIcon.Warning);
+                s.lowSent = true;
+                Log.Write("low charge (" + s.Cfg.Ip + "): " + soc);
+                if (cfg.NotifyLow) Balloon(s, Named(s, Lang.T("low_title")), Lang.F("low_text", Lang.Pct(soc)), ToolTipIcon.Warning);
             }
-            if (soc > cfg.Low + 2) lowSent = false;
-            lastSoc = soc;
+            if (soc > cfg.Low + 2) s.lowSent = false;
+            s.lastSoc = soc;
         }
 
-        // what the powers say right now. Venus A sends no bat_power; ongrid_power is the inverter's grid side:
-        // minus = it takes power from the grid into the battery (Vanya's Venus A 02.12 22:13: -1210 W = "battery 1.21 kW charging" in the Marstek app,
-        // grid 1.44 kW = 1210 + 234 W of the backup outlet), plus = the battery gives power out to the grid side.
-        // 0 W: the grid passes through to the backup outlet, OR (grid down) the battery feeds the outlet — only the charge going down tells which.
-        string FlowCode()
-        {
-            if (last == null) return "";
-            double g = last.Grid ?? 0, s = last.Solar ?? 0, b = last.Backup ?? 0;
-            if (g < -5) return "charging";
-            if (g > 5) return "discharging";
-            if (s > b + 10) return "charging";
-            return "";
-        }
+        // several stations: «Гараж · Заряд падає» — which station the notification is about
+        string Named(StationRun s, string title) { return runs.Count > 1 ? s.Cfg.Shown + " · " + title : title; }
 
-        // ---------- time to full / to empty: the power into the battery, averaged over the last 10 minutes ----------
-        readonly List<KeyValuePair<DateTime, double>> flowLog = new List<KeyValuePair<DateTime, double>>();
+        // ---------- the tray icons: one (the selected station) or one per station ----------
 
-        // W into the battery (+ charging, - discharging). Venus A sends no bat_power: the inverter's grid side (minus = from the grid into the battery)
-        // plus the sun; at 0 W on the inverter the battery feeds the backup socket only when the charge is going down.
-        void Flow(Reading r)
+        // the icons match the setting and the list: one per station from the second on (the first / selected one is the main icon)
+        void SyncIcons()
         {
-            double g = r.Grid ?? 0, b = r.Backup ?? 0, s = r.Solar ?? 0, p;
-            if (g < -5 || g > 5) p = -g + s;
-            else p = TrendCode() == "discharging" ? s - b : s;
-            DateTime now = DateTime.Now;
-            flowLog.Add(new KeyValuePair<DateTime, double>(now, p));
-            flowLog.RemoveAll(delegate(KeyValuePair<DateTime, double> x) { return (now - x.Key).TotalMinutes > 10.5; });
-        }
-
-        // «до повної ≈ 1 год 05 хв» / «вистачить на ≈ 7 год 40 хв» / «майже повна» / «майже порожня» / ""
-        // Idea from taurgis/has-marstek-local-api (idea only, own code): stop at the discharge floor (DOD 88 % -> 12 %; Rev 3.1.2 can not read DOD, so 88 % by default),
-        // conversion loss 0.93, own use of the station ~20 W. Rough by nature (up to ~12 % off at 100 W), hence the sign of approximation.
-        const double FloorPct = 12, Eff = 0.93, SelfW = 20;
-        string Eta()
-        {
-            double? capWh = CapWh();
-            if (last == null || !capWh.HasValue || flowLog.Count == 0 || Offline) return "";
-            double avg = 0;
-            foreach (KeyValuePair<DateTime, double> x in flowLog) avg += x.Value;
-            avg /= flowLog.Count;
-            string tc = TrendCode();
-            double cap = capWh.Value;
-            if (tc == "charging" && avg > 20)
+            if (exiting) return;
+            foreach (StationRun r in runs)
             {
-                if (last.Soc >= 98) return Lang.T("w_a_almost");
-                double into = avg * Eff - SelfW;   // W that really goes into the cells
-                if (into < 10) return "";
-                return Lang.T("w_a_eta_full").Replace("{0}", Dur(cap * (100 - last.Soc) / 100.0 / into));
+                bool want = cfg.IconEach && runs.IndexOf(r) > 0;
+                if (want && r.icon == null)
+                {
+                    StationRun me = r;
+                    NotifyIcon ni = new NotifyIcon();
+                    ni.Icon = Icons.Make(cfg.Icon, null, false, false, cfg.Low, true);
+                    ni.Text = "Marstek";
+                    ni.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) LeftClick(me); else if (e.Button == MouseButtons.Right) RightClick(me); };
+                    ni.Visible = true;
+                    r.icon = ni;
+                }
+                else if (!want && r.icon != null) { r.icon.Visible = false; r.icon.Dispose(); r.icon = null; }
+                r.lastTip = "";
             }
-            if (tc == "discharging" && avg < -20)
-            {
-                if (last.Soc <= FloorPct + 1) return Lang.T("w_t5_empty_soon");
-                double drain = -avg / Eff + SelfW;  // W taken from the cells
-                return Lang.T("w_a_eta_empty").Replace("{0}", Dur(cap * (last.Soc - FloorPct) / 100.0 / drain));
-            }
-            return "";
         }
 
-        // total capacity: ES.GetStatus bat_cap, else Bat.GetStatus rated_capacity
-        double? CapWh()
-        {
-            if (last != null && last.CapWh.HasValue && last.CapWh.Value > 0) return last.CapWh;
-            if (batInfo != null && batInfo.RatedWh.HasValue && batInfo.RatedWh.Value > 0) return batInfo.RatedWh;
-            return null;
-        }
-
-        // energy left: Bat.GetStatus bat_capacity when it fits the charge (some firmwares send it in 10 Wh steps -> x10), else capacity x charge
-        double? LeftWh()
-        {
-            double? cap = CapWh();
-            if (last == null || !cap.HasValue) return null;
-            double expect = cap.Value * last.Soc / 100.0;
-            if (batInfo != null && batInfo.RemainWh.HasValue && (DateTime.Now - batInfo.At).TotalMinutes < 20 && expect > 100)
-            {
-                double rw = batInfo.RemainWh.Value;
-                if (Math.Abs(rw - expect) <= expect * 0.25) return rw;
-                if (Math.Abs(rw * 10 - expect) <= expect * 0.25) return rw * 10;
-            }
-            return expect;
-        }
-
-        // counters since the station started counting, kWh; only the ones the station really fills (0 = not counted on this firmware)
-        List<object> Energy()
-        {
-            List<object> l = new List<object>();
-            if (last == null) return l;
-            AddKwh(l, "w_t5_grid_in", last.GridInKwh);
-            AddKwh(l, "w_t5_grid_out", last.GridOutKwh);
-            AddKwh(l, "w_t5_pv_total", last.PvKwh);
-            AddKwh(l, "w_t5_load_total", last.LoadKwh);
-            return l;
-        }
-
-        static void AddKwh(List<object> l, string key, double? kwh)
-        {
-            if (!kwh.HasValue || kwh.Value <= 0) return;
-            Dictionary<string, object> d = new Dictionary<string, object>();
-            d["k"] = Lang.T(key);
-            d["v"] = Math.Round(kwh.Value, kwh.Value < 100 ? 1 : 0);
-            l.Add(d);
-        }
-
-        // PV inputs with power right now (fresh: last 6 min); empty when nothing is on the inputs
-        List<object> PvList()
-        {
-            List<object> l = new List<object>();
-            if (pvInputs == null || (DateTime.Now - pvGot).TotalMinutes > 6) return l;
-            foreach (PvInput p in pvInputs)
-            {
-                if (p.Power < 1) continue;
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["n"] = p.N; d["w"] = Math.Round(p.Power); d["v"] = Math.Round(p.Volt, 1); d["a"] = Math.Round(p.Amp, 1);
-                l.Add(d);
-            }
-            return l;
-        }
-
-        double PvSum()
-        {
-            if (pvInputs == null || (DateTime.Now - pvGot).TotalMinutes > 6) return 0;
-            double sum = 0;
-            foreach (PvInput p in pvInputs) sum += p.Power;
-            return sum;
-        }
-
-        static string Dur(double hours)
-        {
-            int min = (int)Math.Round(hours * 60 / 5.0) * 5;
-            if (min < 5) min = 5;
-            if (min >= 100 * 60) return "99+ " + Lang.T("w_a_hm").Split(' ')[1];
-            if (min < 60) return Lang.T("w_a_min").Replace("{0}", min.ToString(CultureInfo.InvariantCulture));
-            return Lang.T("w_a_hm").Replace("{0}", (min / 60).ToString(CultureInfo.InvariantCulture)).Replace("{1}", (min % 60).ToString("00", CultureInfo.InvariantCulture));
-        }
-
-        // from the grid right now, W (minus = out to the grid): the inverter's grid side + the backup outlet when the grid feeds it
-        double? GridIn()
-        {
-            if (last == null || !last.Grid.HasValue) return null;
-            double g = last.Grid.Value, b = last.Backup ?? 0;
-            if (g < -5) return -g + b;
-            if (g > 5) return -g;
-            return TrendCode() == "discharging" ? 0 : b;
-        }
-
-        // "full" / "charging" / "discharging" / "": the powers first (right now), then the charge going up / down in the last 30 minutes
-        string TrendCode()
-        {
-            if (last == null) return "";
-            if (last.Soc >= 100) return "full";
-            string f = FlowCode();
-            if (f != "") return f;
-            if (dir != 0 && (DateTime.Now - dirAt).TotalMinutes < 30) return dir > 0 ? "charging" : "discharging";
-            return "";
-        }
-
-        string Trend()
-        {
-            string c = TrendCode();
-            return c == "" ? "" : Lang.T(c);
-        }
-
-        bool Offline
-        {
-            get { return last == null || fails >= 3; }
-        }
-
-        string StatusLine()
-        {
-            if (!cfg.HasStation) return searching ? Lang.T("searching") : Lang.T("notfound_tip");
-            if (last == null) return fails > 0 ? Lang.T("offline") : Lang.T("searching");
-            string s = Lang.Pct(last.Soc);
-            string t = Trend();
-            if (t.Length > 0) s += " · " + t;
-            if (fails >= 3) s += " · " + Lang.T("offline");
-            return s;
-        }
-
-        string PowerLine()
-        {
-            if (last == null || !last.Ok) return "";
-            List<string> parts = new List<string>();
-            if (last.Grid.HasValue) parts.Add(Lang.T("grid") + " " + Watts(last.Grid.Value));
-            if (last.Backup.HasValue && last.Backup.Value != 0) parts.Add(Lang.T("backup") + " " + Watts(last.Backup.Value));
-            if (last.Solar.HasValue && last.Solar.Value != 0) parts.Add(Lang.T("solar") + " " + Watts(last.Solar.Value));
-            return string.Join(" · ", parts.ToArray());
-        }
-
-        static string Watts(double w)
-        {
-            return Math.Round(w).ToString(CultureInfo.InvariantCulture) + " W";
-        }
-
-        string UpdatedLine()
-        {
-            return last == null ? "" : Lang.F("updated", last.At.ToString("HH:mm", CultureInfo.InvariantCulture));
-        }
+        NotifyIcon IconOf(StationRun s) { return s != null && s.icon != null ? s.icon : tray; }
 
         void UpdateIcon()
         {
             if (exiting) return;
-            int? soc = (!Offline && last != null) ? (int?)last.Soc : null;
-            Icon old = tray.Icon;
-            string tc = TrendCode();
-            tray.Icon = Icons.Make(cfg.Icon, soc, tc == "charging", tc == "discharging", cfg.Low, soc == null);
-            if (old != null) old.Dispose();
-            if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View());
-            string tip = "Marstek " + StatusLine();
-            if (tip != lastTip)
+            if (!cfg.HasStation)
             {
-                // state changes only (not every minute): first reading, charge, trend, offline
-                lastTip = tip;
-                string pw = PowerLine();
-                Log.Write("icon: " + tip + (pw.Length > 0 ? " | " + pw : ""));
+                Icon old = tray.Icon;
+                tray.Icon = Icons.Make(cfg.Icon, null, false, false, cfg.Low, true);
+                if (old != null) old.Dispose();
+                string t = "Marstek " + (searching ? Lang.T("searching") : Lang.T("notfound_tip"));
+                if (t != lastTip) { lastTip = t; Log.Write("icon: " + t); }
+                tray.Text = t.Length > 63 ? t.Substring(0, 62) + "…" : t;
+                if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View(null));
+                return;
             }
-            string upd = UpdatedLine();
-            if (upd.Length > 0) tip += "\n" + upd;
-            tray.Text = tip.Length > 63 ? tip.Substring(0, 62) + "…" : tip;
+            foreach (StationRun r in runs.ToArray()) UpdateIcon(r);
         }
 
-        void Balloon(string title, string text, ToolTipIcon icon)
+        void UpdateIcon(StationRun s)
+        {
+            if (exiting || s == null) return;
+            if (s.icon == null && s != MainRun()) { if (Vsplyvashka.IsOpen && flyRun == s) Vsplyvashka.Update(View(s)); return; }   // no own icon: not shown at the clock
+            NotifyIcon ni = IconOf(s);
+            int? soc = (!s.Offline && s.last != null) ? (int?)s.last.Soc : null;
+            Icon old = ni.Icon;
+            string tc = s.TrendCode();
+            ni.Icon = Icons.Make(cfg.Icon, soc, tc == "charging", tc == "discharging", cfg.Low, soc == null);
+            if (old != null) old.Dispose();
+            if (Vsplyvashka.IsOpen && (flyRun == s || flyRun == null)) Vsplyvashka.Update(View(s));
+            string tip = (runs.Count > 1 ? s.Cfg.Shown : "Marstek") + " " + s.StatusLine();
+            if (tip != s.lastTip)
+            {
+                // state changes only (not every minute): first reading, charge, trend, offline
+                s.lastTip = tip;
+                string pw = s.PowerLine();
+                Log.Write("icon: " + tip + (pw.Length > 0 ? " | " + pw : "") + (runs.Count > 1 ? " (" + s.Cfg.Ip + ")" : ""));
+            }
+            string upd = s.UpdatedLine();
+            if (upd.Length > 0) tip += "\n" + upd;
+            ni.Text = tip.Length > 63 ? tip.Substring(0, 62) + "…" : tip;
+        }
+
+        void Balloon(StationRun s, string title, string text, ToolTipIcon icon)
         {
             if (exiting) return;
             if (string.IsNullOrEmpty(text)) text = " ";
-            tray.ShowBalloonTip(8000, title, text, icon);
+            IconOf(s).ShowBalloonTip(8000, title, text, icon);
         }
 
-        void LeftClick()
+        void LeftClick(StationRun s)
         {
-            Vsplyvashka.Flyout(View(), delegate { RefreshNow(); }, delegate { if (cfg.HasStation) OpenMain(); else Search(true); }, delegate { Ui.Open("settings"); });
+            flyRun = s;
+            Vsplyvashka.Flyout(View(s), delegate { RefreshNow(s); }, delegate { OpenStation(s); }, delegate { Ui.Open("settings"); });
         }
 
-        void RightClick()
+        void RightClick(StationRun s)
         {
-            Vsplyvashka.Menu(View(), delegate { if (cfg.HasStation) OpenMain(); else Search(true); }, delegate { RefreshNow(); LeftClick(); }, delegate { Search(true); },
+            flyRun = s;
+            Vsplyvashka.Menu(View(s), delegate { OpenStation(s); }, delegate { RefreshNow(s); LeftClick(s); }, delegate { Search(true); },
                 delegate { Ui.Open("settings"); }, delegate { Exit(); });
         }
 
+        // "All data" / "Open" from the popup of a station: the window with that station
+        void OpenStation(StationRun s)
+        {
+            if (!cfg.HasStation) { Search(true); return; }
+            if (s != null && runs.Contains(s)) SelectStation(s.Cfg.Id);
+            OpenMain();
+        }
+
         // what the popups show, in the current language (the same words as the window)
-        TrayView View()
+        TrayView View(StationRun r)
         {
             TrayView v = new TrayView();
-            v.HasStation = cfg.HasStation;
-            v.Online = cfg.HasStation && !Offline;
-            v.Title = cfg.HasStation ? Device.Pretty(cfg.Name) : "Marstek Tray";
-            v.ModelKey = Stancii.KeyFor(cfg.Name);
-            if (!cfg.HasStation) v.Status = Cap(searching ? Lang.T("searching") : Lang.T("notfound_tip"));
-            else if (last == null) v.Status = Cap(fails > 0 ? Lang.T("offline") : Lang.T("searching"));
-            else v.Status = Cap(v.Online ? Lang.T("w_d_online") : Lang.T("offline")) + " · " + Lang.T("w_a_upd").Replace("{0}", last.At.ToString("HH:mm", CultureInfo.InvariantCulture));
-            if (last != null && v.Online)
+            if (r == null || !runs.Contains(r)) r = cfg.HasStation ? MainRun() : null;
+            v.HasStation = r != null;
+            v.Online = r != null && !r.Offline;
+            v.Title = r != null ? r.Cfg.Shown : "Marstek Tray";
+            v.ModelKey = Stancii.KeyFor(r != null ? r.Cfg.Name : "");
+            if (r == null) v.Status = Cap(searching ? Lang.T("searching") : Lang.T("notfound_tip"));
+            else if (r.last == null) v.Status = Cap(r.fails > 0 ? Lang.T("offline") : Lang.T("searching"));
+            else v.Status = Cap(v.Online ? Lang.T("w_d_online") : Lang.T("offline")) + " · " + Lang.T("w_a_upd").Replace("{0}", r.last.At.ToString("HH:mm", CultureInfo.InvariantCulture));
+            if (r != null && r.last != null && v.Online)
             {
-                v.Soc = last.Soc;
-                v.Grid = last.Grid ?? 0; v.Backup = last.Backup ?? 0; v.Solar = last.Solar ?? 0;
-                v.Trend = TrendCode();
+                v.Soc = r.last.Soc;
+                v.Grid = r.last.Grid ?? 0; v.Backup = r.last.Backup ?? 0; v.Solar = r.last.Solar ?? 0;
+                v.Trend = r.TrendCode();
                 FillState(v);
-                v.Eta = Eta();
+                v.Eta = r.Eta();
             }
             v.CanRefresh = true;   // always answers (RefreshNow says why not)
-            if (RefNow.Length > 0) { v.Status = RefNow; v.StatusErr = refErr; }
+            if (Rol.On) v.TEco = Rol.R("eco_menu");
+            string rn = r != null ? r.RefNow : noStRef;
+            if (rn.Length > 0) { v.Status = rn; v.StatusErr = r != null ? r.refErr : true; }
             Texts(v);
+            if (cfg.HasStation) v.TFind = Lang.T("w_st_add") + "…";   // the menu: "Add station…" (opens the window screen)
             return v;
         }
 
@@ -873,10 +932,39 @@ namespace MarstekTray
         {
             TrayView v = new TrayView();
             v.HasStation = v.Online = v.CanRefresh = true; v.Title = "Venus A"; v.Soc = 67; v.Backup = 218; v.Trend = "discharging";
-            v.Eta = Lang.T("w_a_eta_empty").Replace("{0}", Dur(4160 * 0.67 / 218));
+            v.Eta = Lang.T("w_a_eta_empty").Replace("{0}", StationRun.Dur(4160 * 0.67 / 218));
             v.Status = Cap(Lang.T("w_d_online")) + " · " + Lang.T("w_a_upd").Replace("{0}", "20:28");
             FillState(v); Texts(v);
             return v;
+        }
+
+        System.Windows.Forms.Timer phaseTimer;
+        bool phaseLogged;
+
+        // the icon builder: save / delete an own icon (znachki.json); a saved icon is set next to the clock right away (Vanya 03.12)
+        public bool SaveMine(Dictionary<string, object> b)
+        {
+            object v;
+            string act = b.TryGetValue("action", out v) ? Convert.ToString(v) : "";
+            string id = b.TryGetValue("id", out v) ? Convert.ToString(v) : "";
+            if (act == "delete")
+            {
+                if (!MoiZnachki.Delete(id)) return false;
+                if (cfg.Icon == "my:" + id) { string bs = MoiZnachki.LastBase; cfg.Icon = Array.IndexOf(Znachki.Keys, bs) >= 0 ? bs : "digits"; cfg.Save(); }
+                Log.Write("icon builder: deleted " + id);
+                UpdateIcon();
+                return true;
+            }
+            string name = b.TryGetValue("name", out v) ? Convert.ToString(v) : "";
+            string bas = b.TryGetValue("base", out v) ? Convert.ToString(v) : "";
+            Dictionary<string, object> spec = b.TryGetValue("spec", out v) ? v as Dictionary<string, object> : null;
+            if (spec == null) return false;
+            string key = MoiZnachki.Save(id, name, bas, spec);
+            if (key == null) return false;
+            cfg.Icon = key; Znachki.Phase = 0; cfg.Save();
+            Log.Write("icon builder: saved " + key + " \"" + name + "\" (base " + bas + "), set next to the clock");
+            UpdateIcon();
+            return true;
         }
 
         // settings from the window (everything the old tray menu had)
@@ -889,13 +977,25 @@ namespace MarstekTray
                 case "notifyLow": cfg.NotifyLow = val == "1" || val == "true"; break;
                 case "low":
                     if (!int.TryParse(val, out n) || Array.IndexOf(new int[] { 10, 20, 30, 50 }, n) < 0) return false;
-                    cfg.Low = n; lowSent = false; break;
+                    cfg.Low = n; foreach (StationRun r in runs) r.lowSent = false; break;
                 case "autostart":
                 case "autostartAnswer":   // the first-run question in the window
                     cfg.Autostart = val == "1" || val == "true"; cfg.AutostartAsked = true; Autostart.Set(cfg.Autostart); break;
                 case "icon":
-                    if (Array.IndexOf(Znachki.Keys, val) < 0) return false;
-                    cfg.Icon = val; break;
+                    if (!Znachki.Exists(val)) return false;
+                    cfg.Icon = val; Znachki.Phase = 0; break;
+                case "topView":
+                    if (Array.IndexOf(Config.TopViews, val) < 0) return false;
+                    cfg.TopView = val; break;
+                case "topHide": cfg.TopHide = Config.CleanTopHide(val); break;
+                case "flowView":
+                    if (Array.IndexOf(Config.FlowViews, val) < 0) return false;
+                    cfg.FlowView = val; break;
+                case "batteries":   // Venus A picture of the selected station: modules 1..6, 0 = auto from the capacity
+                    if (!int.TryParse(val, out n) || n < 0 || n > Config.MaxBatteries || !cfg.HasStation) return false;
+                    cfg.Batteries = n; break;
+                case "iconEach":   // one tray icon per station
+                    cfg.IconEach = val == "1" || val == "true"; cfg.Save(); SyncIcons(); break;
                 default: return false;
             }
             cfg.Save();
@@ -908,55 +1008,55 @@ namespace MarstekTray
         public void OpenMain()
         {
             Ui.Open("main");
-            if (cfg.HasStation && mode == null && !polling && (DateTime.Now - pollAt).TotalSeconds >= 30) Poll();
+            StationRun s = Sel;
+            if (s != null && s.mode == null && s.modeMiss < 2 && !s.polling && (DateTime.Now - s.pollAt).TotalSeconds >= 30) Poll(s);
         }
 
         // "Refresh" (window, flyout, menu) always answers: "Updating…" -> "Updated at …", or why not and what to do. Not more often than every 30 s.
-        string refMsg = "";
-        bool refErr, manualPoll;
-        DateTime refAt = DateTime.MinValue;
+        string noStRef = "";
+        public bool RefreshNow() { return RefreshNow(Sel); }
 
-        public bool RefreshNow()
+        bool RefreshNow(StationRun s)
         {
-            if (!cfg.HasStation) { Ref(Lang.T("w_a_ref_nost"), true); return false; }
-            if (polling) { Ref(Lang.T("w_a_ref_busy"), false); return false; }
-            double ago = (DateTime.Now - pollAt).TotalSeconds;
-            if (ago < 30)
+            if (s == null || !runs.Contains(s)) { noStRef = Lang.T("w_a_ref_nost"); if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View(null)); return false; }
+            if (Rol.Pc) return PcRefresh(s);   // a PC: the laptop asks the station
+            if (s.polling) { Ref(s, Lang.T("w_a_ref_busy"), false); return false; }
+            double ago = (DateTime.Now - s.pollAt).TotalSeconds;
+            int gap = Rol.Laptop ? Rol.ManualGap : 30;   // the laptop: 2 min after ANY pass (the old program's gap)
+            if (ago < gap)
             {
-                Ref(Lang.T("w_a_ref_recent").Replace("{0}", pollAt.ToString("HH:mm", CultureInfo.InvariantCulture)).Replace("{1}", ((int)Math.Ceiling(30 - ago)).ToString(CultureInfo.InvariantCulture)), false);
+                Ref(s, Lang.T("w_a_ref_recent").Replace("{0}", s.pollAt.ToString("HH:mm", CultureInfo.InvariantCulture)).Replace("{1}", ((int)Math.Ceiling(gap - ago)).ToString(CultureInfo.InvariantCulture)), false);
                 return false;
             }
-            manualPoll = true;
-            Ref(Lang.T("w_a_ref_busy"), false);
-            Poll();
+            s.manualPoll = true;
+            Ref(s, Lang.T("w_a_ref_busy"), false);
+            Poll(s);
             return true;
         }
 
-        void Ref(string text, bool err)
+        void Ref(StationRun s, string text, bool err)
         {
-            refMsg = text; refErr = err; refAt = DateTime.Now;
-            if (Vsplyvashka.IsOpen) Vsplyvashka.Update(View());
+            s.refMsg = text; s.refErr = err; s.refAt = DateTime.Now;
+            if (Vsplyvashka.IsOpen && (flyRun == s || flyRun == null)) Vsplyvashka.Update(View(s));
         }
 
-        string RefNow { get { return (DateTime.Now - refAt).TotalSeconds < 12 ? refMsg : ""; } }
-
-        // Venus C / E 2.0: never faster than 2 min, even if settings.ini says so (saved before, or another station)
-        int EffPoll() { return cfg.HasStation && Station.SharesCt(cfg.Name) && cfg.Poll < Config.SafePoll ? Config.SafePoll : cfg.Poll; }
+        // the selected station; Venus C / E 2.0: never faster than 2 min
+        int EffPoll() { StationRun s = Sel; return s != null ? s.EffPoll() : Config.SafePoll; }
 
         public static string PollText(int sec)
         {
             return sec >= 60 && sec % 60 == 0 ? Lang.F("w_poll_min", sec / 60) : Lang.F("w_poll_sec", sec);
         }
 
-        // from the menu (2 min and more) or from the risk window (less than 2 min, only after "I take full responsibility")
+        // from the menu (2 min and more) or from the risk window (less than 2 min, only after "I take full responsibility") — for the selected station
         public bool SetPoll(int sec, bool accepted = false)
         {
-            if (sec < Config.MinPoll) return false;
+            if (sec < Config.MinPoll || !cfg.HasStation) return false;
             if (sec < Config.SafePoll && !accepted) return false;
-            if (sec < Config.SafePoll && cfg.HasStation && Station.SharesCt(cfg.Name)) return false;   // Venus C / E 2.0: not faster than 2 min
+            if (sec < Config.SafePoll && Station.SharesCt(cfg.Name)) return false;   // Venus C / E 2.0: not faster than 2 min
             cfg.Poll = sec;
             cfg.Save();
-            Log.Write("poll every " + sec + " s" + (sec < Config.SafePoll ? " (below 2 min, accepted the risk)" : ""));
+            Log.Write("poll every " + sec + " s (" + cfg.Ip + ")" + (sec < Config.SafePoll ? " (below 2 min, accepted the risk)" : ""));
             return true;
         }
 
@@ -973,10 +1073,12 @@ namespace MarstekTray
         {
             if (exiting) return;
             exiting = true;
+            RoleStop();
             Vsplyvashka.CloseAll();
             timer.Stop();
             tray.Visible = false;
             tray.Dispose();
+            foreach (StationRun r in runs) if (r.icon != null) { r.icon.Visible = false; r.icon.Dispose(); r.icon = null; }
             Ui.Stop();
             ExitThread();
         }

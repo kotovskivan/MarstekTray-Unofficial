@@ -13,22 +13,74 @@ using Microsoft.Win32;
 
 namespace MarstekTray
 {
+    // one station of the list (03.12: several stations). Each has its own address, firmware, name, battery modules and poll interval.
+    class StationCfg
+    {
+        public int Id;
+        public string Ip = "", Mac = "", Name = "";   // Name = the model from Marstek.GetDevice ("VenusA")
+        public string Label = "";                     // own name from the window ("Garage"); "" = the model
+        public int Port = Station.DefaultPort;
+        public int Ver;                               // firmware ("ver" of Marstek.GetDevice); 0 = not known yet
+        public int Batteries;                         // Venus A picture: modules 1..6, 0 = auto from the capacity
+        public int Poll = Config.SafePoll;            // seconds
+        public string Shown { get { return Label.Length > 0 ? Label : Device.Pretty(Name); } }
+        public static string CleanLabel(string v)
+        {
+            v = (v ?? "").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ").Trim();
+            return v.Length > 32 ? v.Substring(0, 32).Trim() : v;
+        }
+    }
+
     class Config
     {
-        public string Ip = "", Mac = "", Name = "", Lang = "auto";
-        public int Port = Station.DefaultPort, Low = 20;
-        public int Ver;   // station firmware ("ver" of Marstek.GetDevice); 0 = not known yet
+        public string Lang = "auto";
+        public int Low = 20;
         // how often the station is asked, seconds. Default 2 min (tested on the author's own Venus A: 0 s hung the station, 2 min is fine)
         public const int SafePoll = 120, MinPoll = 10;
-        public int Poll = SafePoll;
+        // stations (03.12): st<N>.ip / .port / .mac / .ver / .name / .label / .batteries / .poll; selected = the one the window and the single icon show
+        public List<StationCfg> Stations = new List<StationCfg>();
+        public int Selected;
+        public bool IconEach;   // one tray icon per station (off: one icon, the selected station)
+        public bool Migrated;   // the one station of an older settings.ini moved into the list: save the new format right away
+        public StationCfg Sel
+        {
+            get
+            {
+                foreach (StationCfg s in Stations) if (s.Id == Selected) return s;
+                return Stations.Count > 0 ? Stations[0] : null;
+            }
+        }
+        public StationCfg ById(int id) { foreach (StationCfg s in Stations) if (s.Id == id) return s; return null; }
+        public int NextId() { int m = 0; foreach (StationCfg s in Stations) if (s.Id > m) m = s.Id; return m + 1; }
+        // the selected station's values (the window, the single icon); empty when there is no station yet
+        static readonly StationCfg none = new StationCfg();
+        StationCfg S0 { get { return Sel ?? none; } }
+        public string Ip { get { return S0.Ip; } }
+        public string Mac { get { return S0.Mac; } }
+        public string Name { get { return S0.Name; } }
+        public int Port { get { return S0.Port; } }
+        public int Ver { get { return S0.Ver; } set { if (Sel != null) Sel.Ver = value; } }
+        public int Poll { get { return S0.Poll; } set { if (Sel != null) Sel.Poll = value; } }
+        public int Batteries { get { return S0.Batteries; } set { if (Sel != null) Sel.Batteries = value; } }
         public bool NotifyLow = true, NotifyBattery = true, Autostart = true;
         public string Icon = "digits";   // the tray icon style (Znachki.Keys)
+        // top of the window: view a (dense) / b (chips) / c (minimal); hidden indicators, comma list of TopKeys
+        public static readonly string[] TopViews = { "a", "b", "c" };
+        public static readonly string[] TopKeys = { "mode", "ip", "poll", "fw", "temp", "gin", "gout", "pv", "load" };
+        public string TopView = "b", TopHide = "";
+        // power-flow picture on the main view: d «energy flow» (default) / e «neon cable» / f «minimal»
+        public static readonly string[] FlowViews = { "d", "e", "f" };
+        public string FlowView = "d";
+        // Venus A: battery modules on the picture, 1..6 (Power Module + up to 5 MST-E2.0ST); 0 = auto from the station capacity (window)
+        public const int MaxBatteries = 6;
         public bool Existed;
         public bool AutostartAsked;   // the first-run question «Start with Windows?» answered (an install from before it: counts as answered)
 
         public static string Dir
         {
-#if DEMO || PROBA
+#if STEND
+            get { return Path.Combine(Path.GetTempPath(), "MarstekTray-stend-" + Program.StendTag); }
+#elif DEMO || PROBA
             get { return Path.Combine(Path.GetTempPath(), "MarstekTray-demo"); }
 #else
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MarstekTray"); }
@@ -42,7 +94,7 @@ namespace MarstekTray
 
         public bool HasStation
         {
-            get { return Ip.Length > 0; }
+            get { return Stations.Count > 0; }
         }
 
         public static Config Load()
@@ -53,32 +105,74 @@ namespace MarstekTray
                 if (!File.Exists(FilePath)) return c;
                 c.Existed = true;
                 c.AutostartAsked = true;   // settings from an earlier run: autostart is already set up, do not ask
+                // one station before 03.12 (ip= port= mac= ver= name= batteries= poll=): becomes station 1 when there is no st<N>. list
+                StationCfg old = new StationCfg(); old.Id = 1;
+                SortedDictionary<int, StationCfg> st = new SortedDictionary<int, StationCfg>();
                 foreach (string raw in File.ReadAllLines(FilePath, Encoding.UTF8))
                 {
                     int eq = raw.IndexOf('=');
                     if (eq <= 0) continue;
                     string k = raw.Substring(0, eq).Trim(), v = raw.Substring(eq + 1).Trim();
                     int n;
+                    if (k.StartsWith("st") && k.IndexOf('.') > 2)
+                    {
+                        int id;
+                        if (!int.TryParse(k.Substring(2, k.IndexOf('.') - 2), out id) || id < 1 || id > 999) continue;
+                        StationCfg x;
+                        if (!st.TryGetValue(id, out x)) { x = new StationCfg(); x.Id = id; st[id] = x; }
+                        StationField(x, k.Substring(k.IndexOf('.') + 1), v);
+                        continue;
+                    }
+                    if (StationField(old, k, v)) continue;
                     switch (k)
                     {
-                        case "ip": c.Ip = v; break;
-                        case "port": if (int.TryParse(v, out n) && n > 0 && n < 65536) c.Port = n; break;
-                        case "mac": c.Mac = v; break;
-                        case "ver": if (int.TryParse(v, out n) && n > 0) c.Ver = n; break;
-                        case "name": c.Name = v; break;
+                        case "selected": if (int.TryParse(v, out n)) c.Selected = n; break;
+                        case "icon_each": c.IconEach = v == "1"; break;
                         case "lang": c.Lang = v; break;
                         case "low": if (int.TryParse(v, out n) && n > 0 && n < 100) c.Low = n; break;
-                        case "poll": if (int.TryParse(v, out n) && n >= MinPoll && n <= 24 * 3600) c.Poll = n; break;
                         case "notify_low": c.NotifyLow = v != "0"; break;
                         case "notify_battery": c.NotifyBattery = v != "0"; break;
                         case "autostart": c.Autostart = v != "0"; break;
                         case "autostart_asked": c.AutostartAsked = v != "0"; break;
-                        case "icon": if (Array.IndexOf(Znachki.Keys, v) >= 0) c.Icon = v; break;
+                        case "icon": if (Znachki.Exists(v)) c.Icon = v; break;
+                        case "top_view": if (Array.IndexOf(TopViews, v) >= 0) c.TopView = v; break;
+                        case "top_hide": c.TopHide = CleanTopHide(v); break;
+                        case "flow_view": if (Array.IndexOf(FlowViews, v) >= 0) c.FlowView = v; break;
                     }
                 }
+                foreach (StationCfg x in st.Values) if (x.Ip.Length > 0) c.Stations.Add(x);
+                if (c.Stations.Count == 0 && old.Ip.Length > 0) { c.Stations.Add(old); c.Selected = 1; c.Migrated = true; Log.Write("settings: the one station moved into the list (st1)"); }
+                if (c.Sel != null) c.Selected = c.Sel.Id;
             }
             catch (Exception e) { Log.Write("settings read: " + e.Message); }
             return c;
+        }
+
+        // one key of a station (ip / port / mac / ver / name / label / batteries / poll); false = not a station key
+        static bool StationField(StationCfg x, string k, string v)
+        {
+            int n;
+            switch (k)
+            {
+                case "ip": x.Ip = v; return true;
+                case "port": if (int.TryParse(v, out n) && n > 0 && n < 65536) x.Port = n; return true;
+                case "mac": x.Mac = v; return true;
+                case "ver": if (int.TryParse(v, out n) && n > 0) x.Ver = n; return true;
+                case "name": x.Name = v; return true;
+                case "label": x.Label = StationCfg.CleanLabel(v); return true;
+                case "batteries": if (int.TryParse(v, out n) && n >= 0 && n <= MaxBatteries) x.Batteries = n; return true;
+                case "poll": if (int.TryParse(v, out n) && n >= MinPoll && n <= 24 * 3600) x.Poll = n; return true;
+            }
+            return false;
+        }
+
+        // only known indicator keys, each once, in TopKeys order
+        public static string CleanTopHide(string v)
+        {
+            List<string> l = new List<string>();
+            string[] parts = (v ?? "").Split(',');
+            foreach (string k in TopKeys) if (Array.IndexOf(parts, k) >= 0) l.Add(k);
+            return string.Join(",", l.ToArray());
         }
 
         public void Save()
@@ -86,12 +180,21 @@ namespace MarstekTray
             try
             {
                 Directory.CreateDirectory(Dir);
-                string[] lines = {
+                // ip= … poll= = the selected station, as before 03.12 (an older version still finds its station)
+                List<string> lines = new List<string> {
                     "# Marstek Tray (unofficial) settings",
                     "ip=" + Ip, "port=" + Port, "mac=" + Mac, "ver=" + Ver, "name=" + Name, "lang=" + Lang, "low=" + Low, "poll=" + Poll,
-                    "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0), "autostart_asked=" + (AutostartAsked ? 1 : 0), "icon=" + Icon
+                    "notify_low=" + (NotifyLow ? 1 : 0), "notify_battery=" + (NotifyBattery ? 1 : 0), "autostart=" + (Autostart ? 1 : 0), "autostart_asked=" + (AutostartAsked ? 1 : 0), "icon=" + Icon,
+                    "top_view=" + TopView, "top_hide=" + TopHide, "flow_view=" + FlowView, "batteries=" + Batteries,
+                    "selected=" + (Sel != null ? Sel.Id : 0), "icon_each=" + (IconEach ? 1 : 0)
                 };
-                File.WriteAllLines(FilePath, lines, new UTF8Encoding(false));
+                foreach (StationCfg x in Stations)
+                {
+                    string p = "st" + x.Id + ".";
+                    lines.AddRange(new string[] { p + "ip=" + x.Ip, p + "port=" + x.Port, p + "mac=" + x.Mac, p + "ver=" + x.Ver, p + "name=" + x.Name,
+                        p + "label=" + x.Label, p + "batteries=" + x.Batteries, p + "poll=" + x.Poll });
+                }
+                File.WriteAllLines(FilePath, lines.ToArray(), new UTF8Encoding(false));
                 Existed = true;
             }
             catch (Exception e) { Log.Write("settings write: " + e.Message); }
@@ -104,7 +207,9 @@ namespace MarstekTray
 
         public static string Dir
         {
-#if DEMO || PROBA
+#if STEND
+            get { return Path.Combine(Path.GetTempPath(), "MarstekTray-stend-" + Program.StendTag); }
+#elif DEMO || PROBA
             get { return Path.Combine(Path.GetTempPath(), "MarstekTray-demo"); }
 #else
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MarstekTray"); }
@@ -134,8 +239,14 @@ namespace MarstekTray
 
     static class Autostart
     {
+#if STEND
+        const string RunKey = @"Software\MarstekTrayStend\Run";   // stand: a test key, never the real autostart
+#else
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        public const string ValueName = "Marstek Tray (unofficial)";
+#endif
+        public const string OwnName = "Marstek Tray (unofficial)";
+        // the brother's laptop / PC: the old program's name is taken over and our own one is not written (one autostart)
+        public static string ValueName { get { return Rol.On ? Rol.RunName : OwnName; } }
 
         static string Command
         {
@@ -144,7 +255,7 @@ namespace MarstekTray
 
         public static void Set(bool on)
         {
-#if DEMO || PROBA
+#if (DEMO || PROBA) && !STEND
             if (on || !on) return;
 #endif
             try
@@ -163,6 +274,11 @@ namespace MarstekTray
                     {
                         k.DeleteValue(ValueName, false);
                         Log.Write("autostart off");
+                    }
+                    if (Rol.On && k.GetValue(OwnName) != null)
+                    {
+                        k.DeleteValue(OwnName, false);
+                        Log.Write("autostart: removed our own \"" + OwnName + "\" (the brother's setup starts by \"" + Rol.RunName + "\")");
                     }
                 }
             }
