@@ -1,0 +1,17 @@
+# Marstek Tray — site reviews (Cloudflare Worker + D1). The site stays on GitHub Pages.
+# Secrets are NOT here: npx wrangler secret put MODER_KEY / TURNSTILE_SECRET / HASH_SALT  (locally: .dev.vars, not in git)
+name = "marstek-reviews"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# who may call /api/reviews from a browser (comma separated)
+ORIGINS = "https://kotovskivan.github.io"
+# Turnstile answer must come from this page host ("" = do not check)
+TURNSTILE_HOST = "kotovskivan.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "marstek-reviews"
+database_id = "6784a6ab-4d6a-42c6-8211-cd10cdfae153"

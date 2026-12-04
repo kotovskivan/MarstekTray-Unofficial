@@ -201,3 +201,83 @@ footer b { color: var(--mute); font-weight: 600; }
   .fns { gap: 44px; }
 }
 @media (max-width: 560px) { .fs { gap: 8px; } .ft h3 { font-size: 20px; } }
+
+/* «Відгуки» (04.12): оценка + форма + список; бэкенд worker/ (Cloudflare Worker + D1, Turnstile, премодерация) */
+:root { --star: #ffc83d; --star-off: rgba(255,255,255,.16); }
+@media (prefers-color-scheme: light) { :root { --star: #d08a00; --star-off: rgba(0,0,0,.14); } }
+.rvg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; margin-top: 22px; align-items: start; }
+.rvg .card { margin-top: 0; }
+.rvs { display: grid; gap: 6px; min-height: 270px; align-content: start; }
+.rvbig { display: flex; align-items: baseline; gap: 8px; }
+.rvavg { font: 600 56px/1 var(--font-d); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.rvof { color: var(--faint); font-size: 15px; }
+.stars { position: relative; display: inline-flex; width: max-content; line-height: 0; }
+.stars svg { width: 22px; height: 22px; flex: none; fill: var(--star-off); }
+.stars .on { position: absolute; inset: 0 auto 0 0; display: flex; overflow: hidden; white-space: nowrap; }
+.stars .on svg { fill: var(--star); }
+.rvcnt { color: var(--mute); font-size: 14.5px; }
+.rvcnt.empty b { display: block; color: var(--text); font: 600 17px/1.35 var(--font-d); }
+.rvbars { list-style: none; display: grid; gap: 6px; margin-top: 12px; }
+.rvbars li { display: grid; grid-template-columns: 14px 1fr 28px; gap: 10px; align-items: center; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvbars i { height: 6px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; }
+.rvbars i b { display: block; height: 100%; width: 0; background: var(--star); transition: width .4s ease; }
+.rvbars em { font-style: normal; text-align: right; }
+.rvf h3 { margin-bottom: 10px; }
+.rvpick { border: 0; display: flex; align-items: center; gap: 2px; margin: 0 0 12px; }
+.rvpick legend { float: left; color: var(--mute); font-size: 14px; margin-right: 12px; }
+.rvpick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.rvpick label { cursor: pointer; padding: 3px; border-radius: 6px; line-height: 0; }
+.rvpick label svg { width: 32px; height: 32px; fill: var(--star-off); transition: fill .12s, transform .12s; }
+.rvpick label:hover svg { transform: scale(1.08); }
+.rvpick input:focus-visible + label { outline: 2px solid var(--link); outline-offset: 1px; }
+.rvpick[data-show="1"] label:nth-of-type(-n+1) svg, .rvpick[data-show="2"] label:nth-of-type(-n+2) svg, .rvpick[data-show="3"] label:nth-of-type(-n+3) svg,
+.rvpick[data-show="4"] label:nth-of-type(-n+4) svg, .rvpick[data-show="5"] label:nth-of-type(-n+5) svg { fill: var(--star); }
+.rvl { display: grid; gap: 6px; margin-top: 12px; color: var(--mute); font-size: 14px; position: relative; }
+.rvl .opt { color: var(--faint); }
+.rvf textarea, .rvf input[type="text"] { width: 100%; font: 400 15px/1.5 var(--font); color: var(--text); background: var(--surface2); border: 1px solid var(--line2); border-bottom-color: color-mix(in srgb, var(--text) 35%, transparent); border-radius: 6px; padding: 9px 12px; resize: vertical; }
+.rvf textarea { min-height: 104px; }
+.rvf textarea:focus, .rvf input[type="text"]:focus { outline: none; border-bottom: 2px solid var(--link); padding-bottom: 8px; }
+.rvf textarea::placeholder, .rvf input::placeholder { color: var(--faint); }
+.rvlen { position: absolute; right: 0; top: 0; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rvhp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rvrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+.rvrow .btn { cursor: pointer; }
+.rvrow .btn[disabled] { opacity: .6; cursor: progress; }
+.rvmsg { font-size: 14px; color: var(--mute); min-height: 1.5em; flex: 1 1 200px; }
+.rvmsg.ok { color: var(--ok); }
+.rvmsg.err { color: #ff99a4; }
+@media (prefers-color-scheme: light) { .rvmsg.err { color: #c42b1c; } }
+.rvagain { margin-top: 12px; font-size: 13.5px; color: var(--mute); padding-left: 10px; border-left: 2px solid var(--accent-h); }
+.rvfine { margin-top: 12px; color: var(--faint); font-size: 13px; line-height: 1.5; }
+#rv-ts:empty { display: none; }
+#rv-ts { margin-top: 12px; }
+.rvlist { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.rvi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+.rvh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rvh .stars svg { width: 16px; height: 16px; }
+.rvh b { font: 600 15px/1.3 var(--font-d); }
+.rvd { color: var(--faint); font-size: 13px; margin-left: auto; }
+.rvi p { color: var(--mute); margin-top: 8px; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+.rvmw { text-align: center; margin-top: 14px; }
+.rvmw[hidden] { display: none; }
+.rvmore { cursor: pointer; }
+@media (max-width: 760px) {
+  .rvg, .rvlist { grid-template-columns: 1fr; }
+  .rvs { min-height: 0; }
+  .rvavg { font-size: 46px; }
+}
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#reviews { scroll-margin-top: 36px; }   /* section padding 56 px + 36 = heading ~28 px below the sticky header */
+.rvpick[data-hov] label svg { fill-opacity: .5; }
+
+/* оценка под кнопками скачивания (04.12, Ваня: «вот тут оценку вывести»): место занято сразу, текст проявляется — раскладка не прыгает */
+.hrate { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hrate.on { visibility: visible; opacity: 1; }
+.hrate:hover { text-decoration: none; color: var(--text); }
+.hrate .stars svg { width: 18px; height: 18px; }
+.hr-n { color: var(--text); font: 600 15px/1 var(--font-d); font-variant-numeric: tabular-nums; }
+.hr-c { border-bottom: 1px solid transparent; }
+.hrate:hover .hr-c { border-bottom-color: currentColor; }
+.hrate.first .stars, .hrate.first .hr-n { display: none; }
+.hrate.first .hr-c { color: var(--link); }
+.hrate.first .hr-c::after { content: " →"; }

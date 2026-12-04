@@ -22,6 +22,14 @@ exec(open(os.path.join(HERE, "teksty.py"), encoding="utf-8").read(), ns)
 fn = {}   # "Everything it does": one block per feature with real window screenshots (04.12)
 exec(open(os.path.join(HERE, "funkcii.py"), encoding="utf-8").read(), fn)
 FN, SEC = fn["FN"], fn["SEC"]
+rv = {}   # «Відгуки» (04.12): texts; backend — worker/ (Cloudflare Worker + D1), Turnstile, premoderation
+exec(open(os.path.join(HERE, "otzyvy.py"), encoding="utf-8").read(), rv)
+RV = rv["RV"]
+# reviews API (the Worker) and the Turnstile site key (public by design). Preview: RV_API=http://127.0.0.1:8787 RV_SITEKEY=1x00000000000000000000BB
+RV_API = os.environ.get("RV_API", "https://marstek-reviews.kotovskivan.workers.dev")
+RV_SITEKEY = os.environ.get("RV_SITEKEY", "0x4AAAAAAGfapoivdHxiJwxa")   # Turnstile widget "Marstek Tray reviews": invisible, kotovskivan.github.io
+RV_JS = open(os.path.join(HERE, "otzyvy.js"), encoding="utf-8").read()
+STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg>'
 T = ns["T"]
 BUG_FORM = ns["BUG_FORM"]
 # guide texts of the program (same steps as in its window)
@@ -130,6 +138,36 @@ def page(lang):
           "image": BASE + "og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
     img = lambda n: pre + "img/" + n
     sec = SEC[lang]
+    rv_t = RV[lang]
+    picks = "".join('<input type="radio" name="stars" value="%d" id="rv-s%d"><label for="rv-s%d" title="%s">%s<span class="vh">%s</span></label>' % (i, i, i, html.escape(rv_t["star_n"][i - 1]), STAR, html.escape(rv_t["star_n"][i - 1])) for i in range(1, 6))
+    bars = "".join('<li><span>%d</span><i><b data-bar="%d"></b></i><em data-n="%d">0</em></li>' % (i, i, i) for i in range(5, 0, -1))
+    stars5 = '<span class="stars" aria-hidden="true">' + STAR * 5 + '<span class="on" style="width:0%">' + STAR * 5 + '</span></span>'
+    rv_cfg = {k: rv_t[k] for k in ("none", "none2", "count", "of5", "star_n", "sending", "send", "again", "ok_new", "ok_rep", "e_stars", "e_text", "e_captcha", "e_rate", "e_net", "anon", "load_err", "first", "nav")}
+    rv_cfg.update(lang=lang, api=RV_API, sitekey=RV_SITEKEY, short=LSHORT)
+    reviews = f"""<section id="reviews" class="block">
+  <h2>{html.escape(rv_t["t"])}</h2><p class="sub">{html.escape(rv_t["sub"])}</p>
+  <div class="rvg">
+    <div class="card rvs" aria-live="polite">
+      <div class="rvbig"><span class="rvavg">—</span><span class="rvof">{html.escape(rv_t["of5"])}</span></div>
+      {stars5}
+      <p class="rvcnt empty"><b>{html.escape(rv_t["none"])}</b>{html.escape(rv_t["none2"])}</p>
+      <ol class="rvbars">{bars}</ol>
+    </div>
+    <form class="card rvf" novalidate>
+      <h3>{html.escape(rv_t["form_t"])}</h3>
+      <fieldset class="rvpick" data-show="0"><legend>{html.escape(rv_t["stars_l"])}</legend>{picks}</fieldset>
+      <label class="rvl">{html.escape(rv_t["text_l"])}<span class="rvlen">0 / 1000</span><textarea name="text" maxlength="1000" rows="4" placeholder="{html.escape(rv_t["text_ph"])}"></textarea></label>
+      <label class="rvl"><span>{html.escape(rv_t["name_l"])} <span class="opt">· {html.escape(rv_t["opt"])}</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="{html.escape(rv_t["name_ph"])}"></label>
+      <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="rvagain" hidden>{html.escape(rv_t["again"])}</p>
+      <div id="rv-ts"></div>
+      <div class="rvrow"><button class="btn primary" type="submit">{html.escape(rv_t["send"])}</button><p class="rvmsg" role="status"></p></div>
+      <p class="rvfine">{html.escape(rv_t["fine"])}</p>
+    </form>
+  </div>
+  <div class="rvlist"></div>
+  <div class="rvmw" hidden><button class="btn rvmore" type="button">{html.escape(rv_t["more"])}</button></div>
+</section>"""
     def shot_src(n):   # "@name" = an older real screenshot "<lang>-<name>.png"; otherwise f-<name>-<lang>.webp (window 979x622 at 150 %)
         return img(lang + "-" + n[1:] + ".png") if n.startswith("@") else img("f-%s-%s.webp" % (n, lang))
     def shot_wh(n):
@@ -182,7 +220,7 @@ def page(lang):
 <body>
 <header class="top">
   <a class="brand" href="./">{LOGO}<span>Marstek Tray</span><span class="chip">{html.escape(t["foot_unoff"].split(".")[0].lower())}</span></a>
-  <nav><a href="#features">{html.escape(sec["nav"])}</a><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a></nav>
+  <nav><a href="#features">{html.escape(sec["nav"])}</a><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a><a href="#reviews">{html.escape(rv_t["nav"])}</a></nav>
   <div class="ghl"><a href="{REPO}" target="_blank" rel="noopener" title="{html.escape(t["gh_code_t"])}" aria-label="{html.escape(t["gh_code_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>{html.escape(t["gh_code"])}</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="{html.escape(t["gh_me_t"])}" aria-label="{html.escape(t["gh_me_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs">{langs}</div>
 </header>
@@ -201,6 +239,7 @@ def page(lang):
       <a class="btn primary" href="{DL}"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{html.escape(t["dl_btn"])}</a>
       <a class="btn" href="{REPO}">{html.escape(t["src_btn"])}</a>
     </div>
+    <a class="hrate" href="#reviews" aria-live="polite">{stars5}<span class="hr-n"></span><span class="hr-c"></span></a>
     <p class="meta">{html.escape(dl_meta)} · {html.escape(t["hero_note"])}</p>
   </div>
   <div class="hs">
@@ -240,6 +279,8 @@ def page(lang):
   <div class="faq">{faq}</div>
 </section>
 
+{reviews}
+
 <section class="final">
   <a class="btn primary big" href="{DL}"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{html.escape(t["dl_btn"])}</a>
   <p class="meta">{html.escape(dl_meta)}</p>
@@ -262,6 +303,9 @@ document.querySelectorAll("svg[data-ill]").forEach(s => {{ s.innerHTML = ILL[s.d
 (() => {{ const z = document.createElement("div"); z.className = "zoom"; z.innerHTML = '<img alt="">'; document.body.appendChild(z);
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => {{ z.firstChild.src = i.src; z.classList.add("on"); }}));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => {{ if (e.key === "Escape") z.classList.remove("on"); }}); }})();
+/* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
+const RVC = {json.dumps(rv_cfg, ensure_ascii=False)};
+{RV_JS}
 document.querySelectorAll("[data-st]").forEach((el, i) => {{ el.innerHTML = FOTO.draw(el.dataset.st, {{ id: "s" + i, soc: 67, status: "", online: true, labels: false }}); }});
 </script>
 </body>
@@ -270,6 +314,9 @@ document.querySelectorAll("[data-st]").forEach((el, i) => {{ el.innerHTML = FOTO
 
 
 def main():
+    # release (gotovo/ = gh-pages): the reviews block needs the real Worker address and Turnstile key
+    if not os.environ.get("SITE_OUT"):
+        assert RV_API.startswith("https://") and RV_SITEKEY and not RV_SITEKEY.startswith(("1x", "2x", "3x")), "RV_API / RV_SITEKEY: real values for release"
     # gotovo/ is the gh-pages worktree: clear everything except .git
     os.makedirs(OUT, exist_ok=True)
     for n in os.listdir(OUT):
