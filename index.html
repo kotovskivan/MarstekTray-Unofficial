@@ -404,8 +404,8 @@ footer b { color: var(--mute); font-weight: 600; }
     <form class="card rvf" novalidate>
       <h3>Твій відгук</h3>
       <fieldset class="rvpick" data-show="0"><legend>Оцінка</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 зірка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 зірка</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 зірки</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 зірки</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 зірки</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 зірок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 зірок</span></label></fieldset>
-      <label class="rvl">Що скажеш про програму?<textarea name="text" maxlength="1000" rows="4" placeholder="Що сподобалось, чого бракує, з якою станцією працює…"></textarea></label>
-      <label class="rvl"><span>Ім&#x27;я <span class="opt">· необов&#x27;язково</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Як підписати відгук"></label>
+      <label class="rvl"><span>Що скажеш про програму? <span class="opt">· необов&#x27;язково</span></span><textarea name="text" maxlength="1000" rows="4" placeholder="Що сподобалось, чого бракує, з якою станцією працює…"></textarea></label>
+      <label class="rvl"><span>Ім&#x27;я <span class="opt rvnopt">· необов&#x27;язково</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Як підписати відгук"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.</p>
       <div id="rv-ts"></div>
@@ -953,7 +953,7 @@ const FOTO = (() => {
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
-const RVC = {"none": "Ще немає відгуків", "none2": "Будь першим — напиши, як тобі програма.", "count": {"one": "відгук", "few": "відгуки", "many": "відгуків", "other": "відгуку"}, "of5": "з 5", "star_n": ["1 зірка", "2 зірки", "3 зірки", "4 зірки", "5 зірок"], "sending": "Надсилаю…", "send": "Надіслати відгук", "again": "Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.", "ok_new": "Дякую! Відгук з'явиться на сайті після перевірки.", "ok_rep": "Дякую! Попередній відгук замінено — новий з'явиться після перевірки.", "e_stars": "Обери оцінку — від 1 до 5 зірок.", "e_text": "Напиши хоча б кілька букв.", "e_captcha": "Перевірка від спаму не пройшла. Онови сторінку й спробуй ще раз.", "e_rate": "Забагато спроб. Спробуй трохи пізніше.", "e_net": "Не вдалося надіслати. Перевір інтернет і спробуй ще раз.", "anon": "Без імені", "load_err": "Відгуки зараз не завантажились.", "first": "Залиш перший відгук", "nav": "Відгуки", "lang": "uk", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+const RVC = {"none": "Ще немає відгуків", "none2": "Будь першим — напиши, як тобі програма.", "count": {"one": "відгук", "few": "відгуки", "many": "відгуків", "other": "відгуку"}, "of5": "з 5", "star_n": ["1 зірка", "2 зірки", "3 зірки", "4 зірки", "5 зірок"], "sending": "Надсилаю…", "send": "Надіслати відгук", "again": "Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.", "ok_new": "Дякую! Відгук з'явиться на сайті після перевірки.", "ok_rep": "Дякую! Попередній відгук замінено — новий з'явиться після перевірки.", "e_stars": "Обери оцінку — від 1 до 5 зірок.", "e_text": "Напиши хоча б кілька букв.", "e_captcha": "Перевірка від спаму не пройшла. Онови сторінку й спробуй ще раз.", "e_rate": "Забагато спроб. Спробуй трохи пізніше.", "e_net": "Не вдалося надіслати. Перевір інтернет і спробуй ще раз.", "anon": "Анонімний користувач", "load_err": "Відгуки зараз не завантажились.", "first": "Залиш перший відгук", "nav": "Відгуки", "opt": "необов'язково", "req": "обов'язково", "e_name": "Напиши ім'я.", "lang": "uk", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
 /* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
    RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
 (() => {
@@ -988,8 +988,8 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
     let ds = r.date; try { ds = df.format(new Date(r.date + "T12:00:00Z")); } catch (e) {}
     d.textContent = ds + (r.lang && r.lang !== C.lang ? " · " + (C.short[r.lang] || r.lang.toUpperCase()) : "");
     h.append(st, b, d);
-    const p = document.createElement("p"); p.textContent = r.text;
-    a.append(h, p);
+    a.append(h);
+    if (r.text) { const p = document.createElement("p"); p.textContent = r.text; a.append(p); }
     return a;
   }
   function more() {
@@ -1049,7 +1049,12 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  ta.addEventListener("input", clearErr);
+  // the name is required only when there is a text: the hint next to «Name» says which it is now
+  const nm = form.elements.name;
+  const nameHint = () => { const need = !!ta.value.trim(); $(".rvnopt").textContent = "· " + (need ? C.req : C.opt); nm.setAttribute("aria-required", need); };
+  ta.addEventListener("input", () => { nameHint(); clearErr(); });
+  nm.addEventListener("input", clearErr);
+  nameHint();
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -1092,7 +1097,9 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    const text = ta.value.trim();
+    if (text && [...text].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    if (text && !nm.value.trim()) { nm.focus(); return say(C.e_name, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -1106,8 +1113,8 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
-      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
+        form.reset(); val = 0; pick.dataset.show = 0; nameHint(); $(".rvagain").hidden = true;
+      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, name: C.e_name, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
 })();

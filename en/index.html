@@ -404,8 +404,8 @@ footer b { color: var(--mute); font-weight: 600; }
     <form class="card rvf" novalidate>
       <h3>Your review</h3>
       <fieldset class="rvpick" data-show="0"><legend>Rating</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 star</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 stars</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 stars</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 stars</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 stars</span></label></fieldset>
-      <label class="rvl">What do you think of the app?<textarea name="text" maxlength="1000" rows="4" placeholder="What you like, what’s missing, which station it works with…"></textarea></label>
-      <label class="rvl"><span>Name <span class="opt">· optional</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Name to show with your review"></label>
+      <label class="rvl"><span>What do you think of the app? <span class="opt">· optional</span></span><textarea name="text" maxlength="1000" rows="4" placeholder="What you like, what’s missing, which station it works with…"></textarea></label>
+      <label class="rvl"><span>Name <span class="opt rvnopt">· optional</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Name to show with your review"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>Your review has already been sent. If you write another one, it will replace the previous one.</p>
       <div id="rv-ts"></div>
@@ -953,7 +953,7 @@ const FOTO = (() => {
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
-const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you think of the app.", "count": {"one": "review", "other": "reviews"}, "of5": "out of 5", "star_n": ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"], "sending": "Sending…", "send": "Send review", "again": "Your review has already been sent. If you write another one, it will replace the previous one.", "ok_new": "Thanks! Your review will appear on the site after it’s checked.", "ok_rep": "Thanks! Your previous review has been replaced. The new one will appear after it’s checked.", "e_stars": "Choose a rating from 1 to 5 stars.", "e_text": "Write at least a few letters.", "e_captcha": "The spam check failed. Refresh the page and try again.", "e_rate": "Too many attempts. Try again in a bit.", "e_net": "Couldn’t send. Check your internet connection and try again.", "anon": "Anonymous", "load_err": "Reviews couldn’t be loaded right now.", "first": "Leave the first review", "nav": "Reviews", "lang": "en", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you think of the app.", "count": {"one": "review", "other": "reviews"}, "of5": "out of 5", "star_n": ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"], "sending": "Sending…", "send": "Send review", "again": "Your review has already been sent. If you write another one, it will replace the previous one.", "ok_new": "Thanks! Your review will appear on the site after it’s checked.", "ok_rep": "Thanks! Your previous review has been replaced. The new one will appear after it’s checked.", "e_stars": "Choose a rating from 1 to 5 stars.", "e_text": "Write at least a few letters.", "e_captcha": "The spam check failed. Refresh the page and try again.", "e_rate": "Too many attempts. Try again in a bit.", "e_net": "Couldn’t send. Check your internet connection and try again.", "anon": "Anonymous user", "load_err": "Reviews couldn’t be loaded right now.", "first": "Leave the first review", "nav": "Reviews", "opt": "optional", "req": "required", "e_name": "Add your name.", "lang": "en", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
 /* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
    RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
 (() => {
@@ -988,8 +988,8 @@ const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you 
     let ds = r.date; try { ds = df.format(new Date(r.date + "T12:00:00Z")); } catch (e) {}
     d.textContent = ds + (r.lang && r.lang !== C.lang ? " · " + (C.short[r.lang] || r.lang.toUpperCase()) : "");
     h.append(st, b, d);
-    const p = document.createElement("p"); p.textContent = r.text;
-    a.append(h, p);
+    a.append(h);
+    if (r.text) { const p = document.createElement("p"); p.textContent = r.text; a.append(p); }
     return a;
   }
   function more() {
@@ -1049,7 +1049,12 @@ const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you 
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  ta.addEventListener("input", clearErr);
+  // the name is required only when there is a text: the hint next to «Name» says which it is now
+  const nm = form.elements.name;
+  const nameHint = () => { const need = !!ta.value.trim(); $(".rvnopt").textContent = "· " + (need ? C.req : C.opt); nm.setAttribute("aria-required", need); };
+  ta.addEventListener("input", () => { nameHint(); clearErr(); });
+  nm.addEventListener("input", clearErr);
+  nameHint();
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -1092,7 +1097,9 @@ const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you 
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    const text = ta.value.trim();
+    if (text && [...text].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    if (text && !nm.value.trim()) { nm.focus(); return say(C.e_name, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -1106,8 +1113,8 @@ const RVC = {"none": "No reviews yet", "none2": "Be the first to share what you 
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
-      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
+        form.reset(); val = 0; pick.dataset.show = 0; nameHint(); $(".rvagain").hidden = true;
+      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, name: C.e_name, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
 })();

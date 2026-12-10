@@ -404,8 +404,8 @@ footer b { color: var(--mute); font-weight: 600; }
     <form class="card rvf" novalidate>
       <h3>Twoja opinia</h3>
       <fieldset class="rvpick" data-show="0"><legend>Ocena</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 gwiazdka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 gwiazdka</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 gwiazdki</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 gwiazdki</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 gwiazdki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 gwiazdki</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 gwiazdek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 gwiazdek</span></label></fieldset>
-      <label class="rvl">Co sądzisz o programie?<textarea name="text" maxlength="1000" rows="4" placeholder="Co Ci się podoba, czego brakuje, z jaką stacją działa…"></textarea></label>
-      <label class="rvl"><span>Imię <span class="opt">· opcjonalnie</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Jak podpisać opinię"></label>
+      <label class="rvl"><span>Co sądzisz o programie? <span class="opt">· opcjonalnie</span></span><textarea name="text" maxlength="1000" rows="4" placeholder="Co Ci się podoba, czego brakuje, z jaką stacją działa…"></textarea></label>
+      <label class="rvl"><span>Imię <span class="opt rvnopt">· opcjonalnie</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Jak podpisać opinię"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>Twoja opinia została już wysłana. Jeśli napiszesz kolejną, zastąpi poprzednią.</p>
       <div id="rv-ts"></div>
@@ -953,7 +953,7 @@ const FOTO = (() => {
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
-const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię o programie.", "count": {"one": "opinia", "few": "opinie", "many": "opinii", "other": "opinii"}, "of5": "z 5", "star_n": ["1 gwiazdka", "2 gwiazdki", "3 gwiazdki", "4 gwiazdki", "5 gwiazdek"], "sending": "Wysyłanie…", "send": "Wyślij opinię", "again": "Twoja opinia została już wysłana. Jeśli napiszesz kolejną, zastąpi poprzednią.", "ok_new": "Dzięki! Twoja opinia pojawi się na stronie po sprawdzeniu.", "ok_rep": "Dzięki! Poprzednia opinia została zastąpiona. Nowa pojawi się po sprawdzeniu.", "e_stars": "Wybierz ocenę od 1 do 5 gwiazdek.", "e_text": "Napisz przynajmniej kilka liter.", "e_captcha": "Weryfikacja antyspamowa nie powiodła się. Odśwież stronę i spróbuj ponownie.", "e_rate": "Za dużo prób. Spróbuj ponownie za chwilę.", "e_net": "Nie udało się wysłać. Sprawdź połączenie z internetem i spróbuj ponownie.", "anon": "Anonimowo", "load_err": "Nie udało się teraz załadować opinii.", "first": "Napisz pierwszą opinię", "nav": "Opinie", "lang": "pl", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię o programie.", "count": {"one": "opinia", "few": "opinie", "many": "opinii", "other": "opinii"}, "of5": "z 5", "star_n": ["1 gwiazdka", "2 gwiazdki", "3 gwiazdki", "4 gwiazdki", "5 gwiazdek"], "sending": "Wysyłanie…", "send": "Wyślij opinię", "again": "Twoja opinia została już wysłana. Jeśli napiszesz kolejną, zastąpi poprzednią.", "ok_new": "Dzięki! Twoja opinia pojawi się na stronie po sprawdzeniu.", "ok_rep": "Dzięki! Poprzednia opinia została zastąpiona. Nowa pojawi się po sprawdzeniu.", "e_stars": "Wybierz ocenę od 1 do 5 gwiazdek.", "e_text": "Napisz przynajmniej kilka liter.", "e_captcha": "Weryfikacja antyspamowa nie powiodła się. Odśwież stronę i spróbuj ponownie.", "e_rate": "Za dużo prób. Spróbuj ponownie za chwilę.", "e_net": "Nie udało się wysłać. Sprawdź połączenie z internetem i spróbuj ponownie.", "anon": "Anonimowy użytkownik", "load_err": "Nie udało się teraz załadować opinii.", "first": "Napisz pierwszą opinię", "nav": "Opinie", "opt": "opcjonalnie", "req": "wymagane", "e_name": "Wpisz imię.", "lang": "pl", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
 /* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
    RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
 (() => {
@@ -988,8 +988,8 @@ const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię
     let ds = r.date; try { ds = df.format(new Date(r.date + "T12:00:00Z")); } catch (e) {}
     d.textContent = ds + (r.lang && r.lang !== C.lang ? " · " + (C.short[r.lang] || r.lang.toUpperCase()) : "");
     h.append(st, b, d);
-    const p = document.createElement("p"); p.textContent = r.text;
-    a.append(h, p);
+    a.append(h);
+    if (r.text) { const p = document.createElement("p"); p.textContent = r.text; a.append(p); }
     return a;
   }
   function more() {
@@ -1049,7 +1049,12 @@ const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  ta.addEventListener("input", clearErr);
+  // the name is required only when there is a text: the hint next to «Name» says which it is now
+  const nm = form.elements.name;
+  const nameHint = () => { const need = !!ta.value.trim(); $(".rvnopt").textContent = "· " + (need ? C.req : C.opt); nm.setAttribute("aria-required", need); };
+  ta.addEventListener("input", () => { nameHint(); clearErr(); });
+  nm.addEventListener("input", clearErr);
+  nameHint();
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -1092,7 +1097,9 @@ const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    const text = ta.value.trim();
+    if (text && [...text].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    if (text && !nm.value.trim()) { nm.focus(); return say(C.e_name, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -1106,8 +1113,8 @@ const RVC = {"none": "Nie ma jeszcze opinii", "none2": "Napisz pierwszą opinię
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
-      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
+        form.reset(); val = 0; pick.dataset.show = 0; nameHint(); $(".rvagain").hidden = true;
+      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, name: C.e_name, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
 })();
