@@ -32,8 +32,8 @@
     let ds = r.date; try { ds = df.format(new Date(r.date + "T12:00:00Z")); } catch (e) {}
     d.textContent = ds + (r.lang && r.lang !== C.lang ? " · " + (C.short[r.lang] || r.lang.toUpperCase()) : "");
     h.append(st, b, d);
-    const p = document.createElement("p"); p.textContent = r.text;
-    a.append(h, p);
+    a.append(h);
+    if (r.text) { const p = document.createElement("p"); p.textContent = r.text; a.append(p); }
     return a;
   }
   function more() {
@@ -93,7 +93,12 @@
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  ta.addEventListener("input", clearErr);
+  // the name is required only when there is a text: the hint next to «Name» says which it is now
+  const nm = form.elements.name;
+  const nameHint = () => { const need = !!ta.value.trim(); $(".rvnopt").textContent = "· " + (need ? C.req : C.opt); nm.setAttribute("aria-required", need); };
+  ta.addEventListener("input", () => { nameHint(); clearErr(); });
+  nm.addEventListener("input", clearErr);
+  nameHint();
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -136,7 +141,9 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    const text = ta.value.trim();
+    if (text && [...text].length < 5) { ta.focus(); return say(C.e_text, "err"); }
+    if (text && !nm.value.trim()) { nm.focus(); return say(C.e_name, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -150,8 +157,8 @@
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
-      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
+        form.reset(); val = 0; pick.dataset.show = 0; nameHint(); $(".rvagain").hidden = true;
+      } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, name: C.e_name, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
 })();

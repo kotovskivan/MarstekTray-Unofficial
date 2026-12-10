@@ -7,7 +7,7 @@
 // Raw IPs and device ids are never stored — only HMAC with the HASH_SALT secret.
 
 const LANGS = ["uk", "en", "pl", "de"];
-const TEXT_MIN = 3, TEXT_MAX = 1000, NAME_MAX = 40;
+const TEXT_MIN = 5, TEXT_MAX = 1000, NAME_MAX = 40;
 const RATE = [[10 * 60e3, 5], [24 * 3600e3, 20]];   // POST attempts per IP: 5 in 10 min, 20 a day
 const SAME_IP_WINDOW = 24 * 3600e3;                 // a new browser on the same IP within a day replaces, not adds
 const enc = new TextEncoder();
@@ -125,9 +125,10 @@ async function submit(req, env, ctx) {
   const stars = Number(b.stars);
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) return json({ error: "stars" }, 400);
   const text = clean(b.text, false);
-  if (len(text) < TEXT_MIN || len(text) > TEXT_MAX) return json({ error: "text" }, 400);
+  // a rating alone is fine; a written text needs at least TEXT_MIN characters and a name
+  if (text && (len(text) < TEXT_MIN || len(text) > TEXT_MAX)) return json({ error: "text" }, 400);
   const name = clean(b.name, true);
-  if (len(name) > NAME_MAX) return json({ error: "name" }, 400);
+  if (len(name) > NAME_MAX || (text && !name)) return json({ error: "name" }, 400);
   const lang = LANGS.includes(b.lang) ? b.lang : "uk";
   const devRaw = String(b.device || "");
   if (!/^[A-Za-z0-9-]{16,64}$/.test(devRaw)) return json({ error: "device" }, 400);
@@ -240,7 +241,7 @@ function draw() {
   for (const i of rows) {
     const r = el("div", "r");
     const h = el("div", "h");
-    h.append(el("span", "st", "★".repeat(i.stars) + "☆".repeat(5 - i.stars)), el("b", "", i.name || "Без імені"),
+    h.append(el("span", "st", "★".repeat(i.stars) + "☆".repeat(5 - i.stars)), el("b", "", i.name || "Анонімний користувач"),
       el("span", "", i.lang.toUpperCase() + " · " + i.updated + (i.edited ? " · змінений (перший " + i.created + ")" : "")));
     const b = el("div", "b");
     const act = (label, cls, action, ask) => { const x = el("button", cls, label); x.onclick = async () => {
@@ -250,7 +251,7 @@ function draw() {
     if (i.status !== "approved") act("Опублікувати", "yes", "approve");
     if (i.status !== "rejected") act(i.status === "approved" ? "Зняти з сайту" : "Відхилити", "no", "reject");
     act("Видалити зовсім", "del", "delete", "Видалити відгук назавжди? Тоді ця людина зможе написати новий.");
-    r.append(h, el("p", "x", i.text), b); L.append(r);
+    r.append(h, el("p", "x", i.text || "(тільки оцінка, без тексту)"), b); L.append(r);
   }
 }
 if (!KEY) $("list").replaceChildren(el("p", "err", "Відкрий сторінку за секретним посиланням."));

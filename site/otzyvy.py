@@ -18,7 +18,7 @@ RV["uk"] = dict(
     e_stars="Обери оцінку — від 1 до 5 зірок.", e_text="Напиши хоча б кілька букв.",
     e_captcha="Перевірка від спаму не пройшла. Онови сторінку й спробуй ще раз.",
     e_rate="Забагато спроб. Спробуй трохи пізніше.", e_net="Не вдалося надіслати. Перевір інтернет і спробуй ще раз.",
-    first="Залиш перший відгук", anon="Без імені", more="Показати ще", load_err="Відгуки зараз не завантажились.",
+    first="Залиш перший відгук", anon="Анонімний користувач", req="обов'язково", e_name="Напиши ім'я.", more="Показати ще", load_err="Відгуки зараз не завантажились.",
 )
 RV["en"] = dict(
     nav="Reviews", t="Reviews",
@@ -37,7 +37,7 @@ RV["en"] = dict(
     e_stars="Choose a rating from 1 to 5 stars.", e_text="Write at least a few letters.",
     e_captcha="The spam check failed. Refresh the page and try again.",
     e_rate="Too many attempts. Try again in a bit.", e_net="Couldn’t send. Check your internet connection and try again.",
-    first="Leave the first review", anon="Anonymous", more="Show more", load_err="Reviews couldn’t be loaded right now.",
+    first="Leave the first review", anon="Anonymous user", req="required", e_name="Add your name.", more="Show more", load_err="Reviews couldn’t be loaded right now.",
 )
 
 RV["pl"] = dict(
@@ -57,7 +57,7 @@ RV["pl"] = dict(
     e_stars="Wybierz ocenę od 1 do 5 gwiazdek.", e_text="Napisz przynajmniej kilka liter.",
     e_captcha="Weryfikacja antyspamowa nie powiodła się. Odśwież stronę i spróbuj ponownie.",
     e_rate="Za dużo prób. Spróbuj ponownie za chwilę.", e_net="Nie udało się wysłać. Sprawdź połączenie z internetem i spróbuj ponownie.",
-    first="Napisz pierwszą opinię", anon="Anonimowo", more="Pokaż więcej", load_err="Nie udało się teraz załadować opinii.",
+    first="Napisz pierwszą opinię", anon="Anonimowy użytkownik", req="wymagane", e_name="Wpisz imię.", more="Pokaż więcej", load_err="Nie udało się teraz załadować opinii.",
 )
 
 RV["de"] = dict(
@@ -77,5 +77,5 @@ RV["de"] = dict(
     e_stars="Wähle eine Bewertung von 1 bis 5 Sternen.", e_text="Schreib mindestens ein paar Buchstaben.",
     e_captcha="Die Spamprüfung ist fehlgeschlagen. Lade die Seite neu und versuch es noch einmal.",
     e_rate="Zu viele Versuche. Versuch es in Kürze noch einmal.", e_net="Senden fehlgeschlagen. Prüfe deine Internetverbindung und versuch es noch einmal.",
-    first="Schreib die erste Bewertung", anon="Anonym", more="Mehr anzeigen", load_err="Bewertungen konnten gerade nicht geladen werden.",
+    first="Schreib die erste Bewertung", anon="Anonymer Nutzer", req="erforderlich", e_name="Gib deinen Namen an.", more="Mehr anzeigen", load_err="Bewertungen konnten gerade nicht geladen werden.",
 )

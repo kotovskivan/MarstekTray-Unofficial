@@ -144,7 +144,7 @@ def page(lang):
     picks = "".join('<input type="radio" name="stars" value="%d" id="rv-s%d"><label for="rv-s%d" title="%s">%s<span class="vh">%s</span></label>' % (i, i, i, html.escape(rv_t["star_n"][i - 1]), STAR, html.escape(rv_t["star_n"][i - 1])) for i in range(1, 6))
     bars = "".join('<li><span>%d</span><i><b data-bar="%d"></b></i><em data-n="%d">0</em></li>' % (i, i, i) for i in range(5, 0, -1))
     stars5 = '<span class="stars" aria-hidden="true">' + STAR * 5 + '<span class="on" style="width:0%">' + STAR * 5 + '</span></span>'
-    rv_cfg = {k: rv_t[k] for k in ("none", "none2", "count", "of5", "star_n", "sending", "send", "again", "ok_new", "ok_rep", "e_stars", "e_text", "e_captcha", "e_rate", "e_net", "anon", "load_err", "first", "nav")}
+    rv_cfg = {k: rv_t[k] for k in ("none", "none2", "count", "of5", "star_n", "sending", "send", "again", "ok_new", "ok_rep", "e_stars", "e_text", "e_captcha", "e_rate", "e_net", "anon", "load_err", "first", "nav", "opt", "req", "e_name")}
     rv_cfg.update(lang=lang, api=RV_API, sitekey=RV_SITEKEY, short=LSHORT)
     reviews = f"""<section id="reviews" class="block">
   <h2>{html.escape(rv_t["t"])}</h2><p class="sub">{html.escape(rv_t["sub"])}</p>
@@ -158,8 +158,8 @@ def page(lang):
     <form class="card rvf" novalidate>
       <h3>{html.escape(rv_t["form_t"])}</h3>
       <fieldset class="rvpick" data-show="0"><legend>{html.escape(rv_t["stars_l"])}</legend>{picks}</fieldset>
-      <label class="rvl">{html.escape(rv_t["text_l"])}<textarea name="text" maxlength="1000" rows="4" placeholder="{html.escape(rv_t["text_ph"])}"></textarea></label>
-      <label class="rvl"><span>{html.escape(rv_t["name_l"])} <span class="opt">· {html.escape(rv_t["opt"])}</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="{html.escape(rv_t["name_ph"])}"></label>
+      <label class="rvl"><span>{html.escape(rv_t["text_l"])} <span class="opt">· {html.escape(rv_t["opt"])}</span></span><textarea name="text" maxlength="1000" rows="4" placeholder="{html.escape(rv_t["text_ph"])}"></textarea></label>
+      <label class="rvl"><span>{html.escape(rv_t["name_l"])} <span class="opt rvnopt">· {html.escape(rv_t["opt"])}</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="{html.escape(rv_t["name_ph"])}"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>{html.escape(rv_t["again"])}</p>
       <div id="rv-ts"></div>
