@@ -153,6 +153,10 @@ figcaption { color: var(--mute); font-size: 14px; margin-top: 10px; }
 .tag.ok { color: var(--ok); }
 .tag.tested { color: var(--text); }
 .note { color: var(--faint); font-size: 14px; margin-top: 12px; max-width: 64em; }
+/* результат проверки на своей Venus A; блок станций стоит сразу под героем (10.12) */
+.res { margin-top: 20px; padding: 12px 16px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ok); color: var(--mute); font-size: 15px; line-height: 1.6; }
+.res b { color: var(--text); font-weight: 600; }
+#stations { padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 68px; }
 
 /* faq: Windows 11 expanders */
 .faq { margin-top: 18px; display: grid; gap: 4px; }
@@ -272,7 +276,6 @@ footer b { color: var(--mute); font-weight: 600; }
 .rvf textarea { min-height: 104px; }
 .rvf textarea:focus, .rvf input[type="text"]:focus { outline: none; border-bottom: 2px solid var(--link); padding-bottom: 8px; }
 .rvf textarea::placeholder, .rvf input::placeholder { color: var(--faint); }
-.rvlen { position: absolute; right: 0; top: 0; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rvhp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rvrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
 .rvrow .btn { cursor: pointer; }
@@ -326,7 +329,7 @@ footer b { color: var(--mute); font-weight: 600; }
 <body>
 <header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg><span>Marstek Tray</span><span class="chip">inoffiziell</span></a>
-  <nav><a href="#features">Funktionen</a><a href="#how">So geht&#x27;s</a><a href="#stations">Stationen</a><a href="#faq">Fragen</a><a href="#reviews">Bewertungen</a></nav>
+  <nav><a href="#stations">Stationen</a><a href="#features">Funktionen</a><a href="#how">So geht&#x27;s</a><a href="#faq">Fragen</a><a href="#reviews">Bewertungen</a></nav>
   <div class="ghl"><a href="https://github.com/kotovskivan/MarstekTray-Unofficial" target="_blank" rel="noopener" title="Projektcode auf GitHub" aria-label="Projektcode auf GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Code</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="Autor auf GitHub — kotovskivan" aria-label="Autor auf GitHub — kotovskivan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs"><a href="../" hreflang="uk" lang="uk">UA</a><a href="../en/" hreflang="en" lang="en">EN</a><a href="../pl/" hreflang="pl" lang="pl">PL</a><a href="../de/" hreflang="de" lang="de" class="on" aria-current="true">DE</a></div>
 </header>
@@ -334,7 +337,7 @@ footer b { color: var(--mute); font-weight: 600; }
 <main>
 <section class="warn" role="note">
   <div class="wi">!</div>
-  <div><b>Bitte zuerst lesen: Die Station wird alle 2 Minuten abgefragt</b><p>Getestet an der eigenen Venus A des Autors: ohne Pause zwischen den Abfragen (0 s) hing die Station, alle 2 Minuten läuft sie ohne Probleme. Häufiger lässt es sich in der App nur nach einer Warnung einstellen — unter 2 Minuten bist du allein für dein Gerät verantwortlich und dafür, wie es läuft. Das ist persönliche Erfahrung aus der Nutzung, keine Garantie. Inoffizielle App — Nutzung auf eigenes Risiko.</p></div>
+  <div><b>Bitte zuerst lesen: Die Station wird alle 2 Minuten abgefragt</b><p>Getestet an der eigenen Venus A: ohne Pause zwischen den Abfragen (0 s) hing die Station, alle 2 Minuten läuft sie ohne Probleme. Häufiger lässt es sich in der App nur nach einer Warnung einstellen — unter 2 Minuten bist du allein für dein Gerät verantwortlich und dafür, wie es läuft. Das ist persönliche Erfahrung aus der Nutzung, keine Garantie. Inoffizielle App — Nutzung auf eigenes Risiko.</p></div>
 </section>
 
 <section class="hero">
@@ -357,6 +360,14 @@ footer b { color: var(--mute); font-weight: 600; }
   </div>
 </section>
 
+<section id="stations" class="block">
+  <h2>Welche Stationen</h2><p class="sub">Marstek-Stationen mit Local API, wie im Local-API-Dokument von Marstek aufgeführt (Rev 3.1.2).</p>
+  <div class="stations"><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus C</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus E</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-a"></div><b>Venus A</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solardaten (PV)</span><span class="tag tested">✓ Getestet</span></div></div><div class="st"><div class="pic" data-st="venus-d"></div><b>Venus D</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solardaten (PV)</span></div></div><div class="st"><div class="pic" data-st="venus-e-mini"></div><b>Venus E mini</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div></div>
+  <p class="res"><b>✓ Getestet an der eigenen Venus A</b> (Firmware 148): Die App hat die Station selbst im Heimnetz gefunden und zeigt Ladestand, Betriebsmodus, Netz und Notstromsteckdose.</p>
+  <p class="note">Zeichnungen der echten Stationen — die gleichen wie im Programm. Andere Marstek-Geräte stehen nicht in dem Dokument. Computer und Station müssen im selben Heimnetz sein.</p>
+  <p class="note">Laut Marstek-Dokument kann das Einschalten der Local API „bestimmte eingebaute Funktionen des Geräts deaktivieren, um Befehlskonflikte zu vermeiden“. Prüfe, was das für dein Modell bedeutet.</p>
+</section>
+
 <section class="feats"><div class="feat"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Findet die Station selbst</b><p>Fragt dein Heimnetz — keine IP-Adresse nötig. Klappt es nicht, zeigt das Fenster eine Schritt-für-Schritt-Hilfe und sucht weiter.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="17" rx="2.5" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="11" width="5" height="7.5" rx="1" fill="currentColor"/><path d="M10 2.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Ladestand auf einen Blick</b><p>Der Prozentwert direkt neben der Uhr — eines von 10 Symbolen zur Wahl in den Einstellungen. Ein Klick aufs Symbol: Netz, Notstromsteckdose und Sonne im kleinen Fenster.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 20.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Benachrichtigungen</b><p>„Betrieb über Akku“, wenn der Ladestand sinkt, und „Niedriger Ladestand“ unter 20 % (10 / 20 / 30 / 50 % wählbar).</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><b>Nur lesend</b><p>Fragt die Station nur nach dem Status (Get-Methoden der Local API). Ändert nie eine Einstellung deiner Station.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 11L12 4l8.5 7v8.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><b>Privat</b><p>Spricht nur mit deiner Station im Heimnetz. Kein Internet, keine Cloud, kein Konto, keine Telemetrie.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Startet mit Windows</b><p>Keine Adminrechte. Eine kleine exe, kein Installer. Beim ersten Start fragt es nach dem Autostart, später — in den Einstellungen. Beenden im Symbolmenü.</p></div></section>
 
 <section id="features" class="block">
@@ -376,13 +387,6 @@ footer b { color: var(--mute); font-weight: 600; }
 </section>
 
 
-<section id="stations" class="block">
-  <h2>Welche Stationen</h2><p class="sub">Marstek-Stationen mit Local API, wie im Local-API-Dokument von Marstek aufgeführt (Rev 3.1.2).</p>
-  <div class="stations"><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus C</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus E</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-a"></div><b>Venus A</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solardaten (PV)</span><span class="tag tested">✓ Getestet</span></div></div><div class="st"><div class="pic" data-st="venus-d"></div><b>Venus D</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Solardaten (PV)</span></div></div><div class="st"><div class="pic" data-st="venus-e-mini"></div><b>Venus E mini</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div></div>
-  <p class="note">Zeichnungen der echten Stationen — die gleichen wie im Programm. Andere Marstek-Geräte stehen nicht in dem Dokument. Computer und Station müssen im selben Heimnetz sein.</p>
-  <p class="note">Laut Marstek-Dokument kann das Einschalten der Local API „bestimmte eingebaute Funktionen des Geräts deaktivieren, um Befehlskonflikte zu vermeiden“. Prüfe, was das für dein Modell bedeutet.</p>
-</section>
-
 <section id="faq" class="block">
   <h2>Fragen</h2>
   <div class="faq"><details><summary>Windows meldet „Der Computer wurde durch Windows geschützt“</summary><p>Die App ist neu und nicht signiert, deshalb kennt SmartScreen sie noch nicht. Klick auf <b>Weitere Informationen → Trotzdem ausführen</b>. Der Quellcode ist offen auf GitHub, jede Version nennt SHA-256 und VirusTotal-Ergebnis.</p></details><details><summary>„Station nicht gefunden“</summary><p>Meist ist Local API in der Marstek-App aus. Prüfe auch, ob die Station im <b>2,4-GHz</b>-WLAN desselben Routers wie der Computer ist (nicht im Gastnetz). Das Fenster sucht weiter und zeigt die Daten der Station, sobald sie gefunden ist.</p></details><details><summary>Kann ich die IP-Adresse eingeben?</summary><p>Ja, als letzte Möglichkeit: <b>IP-Adresse von Hand eingeben</b> unten im Fenster. Die IP steht in der Marstek-App: Station → Zahnrad → erster Punkt, WLAN, zeigt <code>IP: 192.168.…</code>.</p></details><details><summary>Ändert die App etwas an meiner Station?</summary><p>Nein. Sie liest nur: <code>Marstek.GetDevice</code>, <code>ES.GetStatus</code>, <code>ES.GetMode</code>, <code>Bat.GetStatus</code>, <code>PV.GetStatus</code>. Alles andere ist im Code gesperrt, bevor ein Paket den Computer verlässt.</p></details><details><summary>Wie oft fragt sie die Station ab?</summary><p>Alle 2 Minuten. Wählbar sind auch 5, 10 oder 30 Minuten. Häufiger nur nach einer Warnung und „Ich übernehme die volle Verantwortung“ — siehe Hinweis oben auf der Seite.</p></details><details><summary>Wie entferne ich sie?</summary><p>Rechtsklick auf das Symbol → <b>Mit Windows starten</b> abhaken → <b>Beenden</b>, dann <code>MarstekTray.exe</code> löschen. Einstellungen: <code>%APPDATA%\MarstekTray</code>, Log: <code>%LOCALAPPDATA%\MarstekTray</code>.</p></details><details><summary>Ist das eine offizielle Marstek-App?</summary><p>Nein. Es ist ein kostenloses Hobbyprojekt, nicht von Marstek erstellt, empfohlen oder unterstützt. Marstek ist eine Marke ihres Inhabers.</p></details></div>
@@ -400,7 +404,7 @@ footer b { color: var(--mute); font-weight: 600; }
     <form class="card rvf" novalidate>
       <h3>Deine Bewertung</h3>
       <fieldset class="rvpick" data-show="0"><legend>Sterne</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 Stern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 Stern</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 Sterne</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 Sterne</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 Sterne</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 Sterne</span></label></fieldset>
-      <label class="rvl">Was hältst du von der App?<span class="rvlen">0 / 1000</span><textarea name="text" maxlength="1000" rows="4" placeholder="Was gefällt dir, was fehlt, mit welcher Station sie läuft…"></textarea></label>
+      <label class="rvl">Was hältst du von der App?<textarea name="text" maxlength="1000" rows="4" placeholder="Was gefällt dir, was fehlt, mit welcher Station sie läuft…"></textarea></label>
       <label class="rvl"><span>Name <span class="opt">· optional</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Name für deine Bewertung"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>Du hast bereits eine Bewertung gesendet. Wenn du noch eine schreibst, ersetzt sie die vorherige.</p>
@@ -949,7 +953,7 @@ const FOTO = (() => {
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
-const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schreib, was du von der App hältst.", "count": {"one": "Bewertung", "other": "Bewertungen"}, "of5": "von 5", "star_n": ["1 Stern", "2 Sterne", "3 Sterne", "4 Sterne", "5 Sterne"], "sending": "Wird gesendet…", "send": "Bewertung senden", "again": "Du hast bereits eine Bewertung gesendet. Wenn du noch eine schreibst, ersetzt sie die vorherige.", "ok_new": "Danke! Deine Bewertung erscheint nach der Prüfung auf der Website.", "ok_rep": "Danke! Deine vorherige Bewertung wurde ersetzt. Die neue erscheint nach der Prüfung.", "e_stars": "Wähle eine Bewertung von 1 bis 5 Sternen.", "e_text": "Schreib mindestens ein paar Worte (bis zu 1.000 Zeichen).", "e_captcha": "Die Spamprüfung ist fehlgeschlagen. Lade die Seite neu und versuch es noch einmal.", "e_rate": "Zu viele Versuche. Versuch es in Kürze noch einmal.", "e_net": "Senden fehlgeschlagen. Prüfe deine Internetverbindung und versuch es noch einmal.", "anon": "Anonym", "load_err": "Bewertungen konnten gerade nicht geladen werden.", "first": "Schreib die erste Bewertung", "nav": "Bewertungen", "lang": "de", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schreib, was du von der App hältst.", "count": {"one": "Bewertung", "other": "Bewertungen"}, "of5": "von 5", "star_n": ["1 Stern", "2 Sterne", "3 Sterne", "4 Sterne", "5 Sterne"], "sending": "Wird gesendet…", "send": "Bewertung senden", "again": "Du hast bereits eine Bewertung gesendet. Wenn du noch eine schreibst, ersetzt sie die vorherige.", "ok_new": "Danke! Deine Bewertung erscheint nach der Prüfung auf der Website.", "ok_rep": "Danke! Deine vorherige Bewertung wurde ersetzt. Die neue erscheint nach der Prüfung.", "e_stars": "Wähle eine Bewertung von 1 bis 5 Sternen.", "e_text": "Schreib mindestens ein paar Buchstaben.", "e_captcha": "Die Spamprüfung ist fehlgeschlagen. Lade die Seite neu und versuch es noch einmal.", "e_rate": "Zu viele Versuche. Versuch es in Kürze noch einmal.", "e_net": "Senden fehlgeschlagen. Prüfe deine Internetverbindung und versuch es noch einmal.", "anon": "Anonym", "load_err": "Bewertungen konnten gerade nicht geladen werden.", "first": "Schreib die erste Bewertung", "nav": "Bewertungen", "lang": "de", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
 /* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
    RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
 (() => {
@@ -1045,8 +1049,7 @@ const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schrei
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  const len = $(".rvlen");
-  ta.addEventListener("input", () => { len.textContent = [...ta.value].length + " / 1000"; clearErr(); });
+  ta.addEventListener("input", clearErr);
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -1089,7 +1092,7 @@ const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schrei
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 3) { ta.focus(); return say(C.e_text, "err"); }
+    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -1103,7 +1106,7 @@ const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schrei
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; len.textContent = "0 / 1000"; $(".rvagain").hidden = true;
+        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
       } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });

@@ -153,6 +153,10 @@ figcaption { color: var(--mute); font-size: 14px; margin-top: 10px; }
 .tag.ok { color: var(--ok); }
 .tag.tested { color: var(--text); }
 .note { color: var(--faint); font-size: 14px; margin-top: 12px; max-width: 64em; }
+/* результат проверки на своей Venus A; блок станций стоит сразу под героем (10.12) */
+.res { margin-top: 20px; padding: 12px 16px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ok); color: var(--mute); font-size: 15px; line-height: 1.6; }
+.res b { color: var(--text); font-weight: 600; }
+#stations { padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 68px; }
 
 /* faq: Windows 11 expanders */
 .faq { margin-top: 18px; display: grid; gap: 4px; }
@@ -272,7 +276,6 @@ footer b { color: var(--mute); font-weight: 600; }
 .rvf textarea { min-height: 104px; }
 .rvf textarea:focus, .rvf input[type="text"]:focus { outline: none; border-bottom: 2px solid var(--link); padding-bottom: 8px; }
 .rvf textarea::placeholder, .rvf input::placeholder { color: var(--faint); }
-.rvlen { position: absolute; right: 0; top: 0; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rvhp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rvrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
 .rvrow .btn { cursor: pointer; }
@@ -326,7 +329,7 @@ footer b { color: var(--mute); font-weight: 600; }
 <body>
 <header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="18" rx="3" fill="#262b33"/><rect x="9.5" y="1.6" width="5" height="3" rx="1" fill="#262b33"/><rect x="8" y="10" width="8" height="10" rx="1.6" fill="#2fbf5b"/><path d="M12.8 11.2l-2.6 4h2l-.8 3.6 2.8-4.4h-2z" fill="#fff"/></svg><span>Marstek Tray</span><span class="chip">неофіційна</span></a>
-  <nav><a href="#features">Що вміє</a><a href="#how">Як це працює</a><a href="#stations">Станції</a><a href="#faq">Питання</a><a href="#reviews">Відгуки</a></nav>
+  <nav><a href="#stations">Станції</a><a href="#features">Що вміє</a><a href="#how">Як це працює</a><a href="#faq">Питання</a><a href="#reviews">Відгуки</a></nav>
   <div class="ghl"><a href="https://github.com/kotovskivan/MarstekTray-Unofficial" target="_blank" rel="noopener" title="Код проєкту на GitHub" aria-label="Код проєкту на GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Код</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="Автор на GitHub — kotovskivan" aria-label="Автор на GitHub — kotovskivan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs"><a href="./" hreflang="uk" lang="uk" class="on" aria-current="true">UA</a><a href="en/" hreflang="en" lang="en">EN</a><a href="pl/" hreflang="pl" lang="pl">PL</a><a href="de/" hreflang="de" lang="de">DE</a></div>
 </header>
@@ -334,7 +337,7 @@ footer b { color: var(--mute); font-weight: 600; }
 <main>
 <section class="warn" role="note">
   <div class="wi">!</div>
-  <div><b>Спершу прочитай: станцію програма питає раз на 2 хвилини</b><p>Перевірено на власній Venus A автора: без паузи між запитами (0 с) станція зависала, раз на 2 хвилини — працює без проблем. Частіше можна поставити в програмі лише після попередження — менше 2 хвилин: за свій пристрій і за те, як він працюватиме, відповідаєш сам. Це особистий досвід використання, не гарантія. Програма неофіційна — усе на твій ризик.</p></div>
+  <div><b>Спершу прочитай: станцію програма питає раз на 2 хвилини</b><p>Перевірено на власній Venus A: без паузи між запитами (0 с) станція зависала, раз на 2 хвилини — працює без проблем. Частіше можна поставити в програмі лише після попередження — менше 2 хвилин: за свій пристрій і за те, як він працюватиме, відповідаєш сам. Це особистий досвід використання, не гарантія. Програма неофіційна — усе на твій ризик.</p></div>
 </section>
 
 <section class="hero">
@@ -357,6 +360,14 @@ footer b { color: var(--mute); font-weight: 600; }
   </div>
 </section>
 
+<section id="stations" class="block">
+  <h2>Які станції</h2><p class="sub">Станції Marstek з Local API — як у документі Marstek про Local API (Rev 3.1.2).</p>
+  <div class="stations"><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus C</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus E</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-a"></div><b>Venus A</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Дані сонця (PV)</span><span class="tag tested">✓ Перевірено</span></div></div><div class="st"><div class="pic" data-st="venus-d"></div><b>Venus D</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Дані сонця (PV)</span></div></div><div class="st"><div class="pic" data-st="venus-e-mini"></div><b>Venus E mini</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div></div>
+  <p class="res"><b>✓ Перевірено на своїй Venus A</b> (прошивка 148): програма сама знайшла станцію в домашній мережі й показує заряд, режим роботи, мережу та резервну розетку.</p>
+  <p class="note">Рисунки справжніх станцій — такі самі, як у програмі. Інших пристроїв Marstek у цьому документі немає. Комп&#x27;ютер і станція мають бути в одній домашній мережі.</p>
+  <p class="note">У документі Marstek написано, що увімкнення Local API «може вимкнути деякі вбудовані функції пристрою, щоб уникнути конфлікту команд». Глянь, що це означає для твоєї моделі.</p>
+</section>
+
 <section class="feats"><div class="feat"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Сама знаходить станцію</b><p>Питає домашню мережу — IP вводити не треба. Якщо не знайшла — вікно покаже покрокову інструкцію і шукатиме далі.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="17" rx="2.5" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="11" width="5" height="7.5" rx="1" fill="currentColor"/><path d="M10 2.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Заряд одним поглядом</b><p>Відсоток просто біля годинника — один з 10 значків на вибір у «Налаштуваннях». Натиснеш на значок — мережа, резервна розетка й сонце у віконці.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 20.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Сповіщення</b><p>«Робота від батареї», коли заряд почав падати, і «Низький заряд» нижче 20 % (можна 10 / 20 / 30 / 50 %).</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><b>Тільки читає</b><p>Лише питає в станції стан (Get-методи Local API). Жодних налаштувань станції не змінює.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 11L12 4l8.5 7v8.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><b>Приватно</b><p>Говорить тільки з твоєю станцією в домашній мережі. Без інтернету, хмари, акаунта й телеметрії.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Запускається з Windows</b><p>Без прав адміністратора. Один маленький exe, без інсталятора. При першому запуску спитає про автозапуск, потім — у «Налаштуваннях». Вихід — у меню значка.</p></div></section>
 
 <section id="features" class="block">
@@ -376,13 +387,6 @@ footer b { color: var(--mute); font-weight: 600; }
 </section>
 
 
-<section id="stations" class="block">
-  <h2>Які станції</h2><p class="sub">Станції Marstek з Local API — як у документі Marstek про Local API (Rev 3.1.2).</p>
-  <div class="stations"><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus C</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-c-e"></div><b>Venus E</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div><div class="st"><div class="pic" data-st="venus-a"></div><b>Venus A</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Дані сонця (PV)</span><span class="tag tested">✓ Перевірено</span></div></div><div class="st"><div class="pic" data-st="venus-d"></div><b>Venus D</b><div class="tags"><span class="tag ok">✓ Local API</span><span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Дані сонця (PV)</span></div></div><div class="st"><div class="pic" data-st="venus-e-mini"></div><b>Venus E mini</b><div class="tags"><span class="tag ok">✓ Local API</span></div></div></div>
-  <p class="note">Рисунки справжніх станцій — такі самі, як у програмі. Інших пристроїв Marstek у цьому документі немає. Комп&#x27;ютер і станція мають бути в одній домашній мережі.</p>
-  <p class="note">У документі Marstek написано, що увімкнення Local API «може вимкнути деякі вбудовані функції пристрою, щоб уникнути конфлікту команд». Глянь, що це означає для твоєї моделі.</p>
-</section>
-
 <section id="faq" class="block">
   <h2>Питання</h2>
   <div class="faq"><details><summary>Windows пише «Windows захистила ваш ПК»</summary><p>Програма нова й без цифрового підпису, тому SmartScreen її ще не знає. Натисни <b>Докладніше → Усе одно запустити</b>. Код відкритий на GitHub, а в кожному релізі є SHA-256 і результат VirusTotal.</p></details><details><summary>«Станцію не знайдено»</summary><p>Найчастіше в застосунку Marstek вимкнено Local API. Ще перевір, що станція підключена до Wi-Fi <b>2,4 ГГц</b> того самого роутера, що й комп'ютер (не гостьового). Вікно шукає далі й покаже дані станції, щойно вона знайдеться.</p></details><details><summary>Можна ввести IP вручну?</summary><p>Так, як запасний варіант: <b>Ввести IP-адресу вручну</b> внизу вікна. IP є в застосунку Marstek: станція → шестерня → перший пункт «Налаштування Wi-Fi», під ним <code>IP: 192.168.…</code>.</p></details><details><summary>Програма щось змінює на станції?</summary><p>Ні. Вона тільки читає: <code>Marstek.GetDevice</code>, <code>ES.GetStatus</code>, <code>ES.GetMode</code>, <code>Bat.GetStatus</code>, <code>PV.GetStatus</code>. Усе інше заблоковано в коді ще до того, як пакет піде з комп'ютера.</p></details><details><summary>Як часто вона питає станцію?</summary><p>Раз на 2 хвилини. Можна вибрати 5, 10 або 30 хвилин. Частіше — лише після попередження і галочки «беру повну відповідальність» (див. плашку вгорі сторінки).</p></details><details><summary>Як прибрати?</summary><p>Права кнопка по значку → зніми <b>Запускати з Windows</b> → <b>Вийти</b>, потім видали <code>MarstekTray.exe</code>. Налаштування: <code>%APPDATA%\MarstekTray</code>, журнал: <code>%LOCALAPPDATA%\MarstekTray</code>.</p></details><details><summary>Це офіційна програма Marstek?</summary><p>Ні. Це безкоштовний аматорський проєкт, Marstek його не робив, не схвалював і не підтримує. Marstek — торгова марка свого власника.</p></details></div>
@@ -400,7 +404,7 @@ footer b { color: var(--mute); font-weight: 600; }
     <form class="card rvf" novalidate>
       <h3>Твій відгук</h3>
       <fieldset class="rvpick" data-show="0"><legend>Оцінка</legend><input type="radio" name="stars" value="1" id="rv-s1"><label for="rv-s1" title="1 зірка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">1 зірка</span></label><input type="radio" name="stars" value="2" id="rv-s2"><label for="rv-s2" title="2 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">2 зірки</span></label><input type="radio" name="stars" value="3" id="rv-s3"><label for="rv-s3" title="3 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">3 зірки</span></label><input type="radio" name="stars" value="4" id="rv-s4"><label for="rv-s4" title="4 зірки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">4 зірки</span></label><input type="radio" name="stars" value="5" id="rv-s5"><label for="rv-s5" title="5 зірок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="vh">5 зірок</span></label></fieldset>
-      <label class="rvl">Що скажеш про програму?<span class="rvlen">0 / 1000</span><textarea name="text" maxlength="1000" rows="4" placeholder="Що сподобалось, чого бракує, з якою станцією працює…"></textarea></label>
+      <label class="rvl">Що скажеш про програму?<textarea name="text" maxlength="1000" rows="4" placeholder="Що сподобалось, чого бракує, з якою станцією працює…"></textarea></label>
       <label class="rvl"><span>Ім&#x27;я <span class="opt">· необов&#x27;язково</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Як підписати відгук"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.</p>
@@ -949,7 +953,7 @@ const FOTO = (() => {
   document.querySelectorAll(".fn .fs img").forEach(i => i.addEventListener("click", () => { z.firstChild.src = i.src; z.classList.add("on"); }));
   z.addEventListener("click", () => z.classList.remove("on")); addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); }); })();
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
-const RVC = {"none": "Ще немає відгуків", "none2": "Будь першим — напиши, як тобі програма.", "count": {"one": "відгук", "few": "відгуки", "many": "відгуків", "other": "відгуку"}, "of5": "з 5", "star_n": ["1 зірка", "2 зірки", "3 зірки", "4 зірки", "5 зірок"], "sending": "Надсилаю…", "send": "Надіслати відгук", "again": "Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.", "ok_new": "Дякую! Відгук з'явиться на сайті після перевірки.", "ok_rep": "Дякую! Попередній відгук замінено — новий з'явиться після перевірки.", "e_stars": "Обери оцінку — від 1 до 5 зірок.", "e_text": "Напиши хоча б кілька слів (до 1000 знаків).", "e_captcha": "Перевірка від спаму не пройшла. Онови сторінку й спробуй ще раз.", "e_rate": "Забагато спроб. Спробуй трохи пізніше.", "e_net": "Не вдалося надіслати. Перевір інтернет і спробуй ще раз.", "anon": "Без імені", "load_err": "Відгуки зараз не завантажились.", "first": "Залиш перший відгук", "nav": "Відгуки", "lang": "uk", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
+const RVC = {"none": "Ще немає відгуків", "none2": "Будь першим — напиши, як тобі програма.", "count": {"one": "відгук", "few": "відгуки", "many": "відгуків", "other": "відгуку"}, "of5": "з 5", "star_n": ["1 зірка", "2 зірки", "3 зірки", "4 зірки", "5 зірок"], "sending": "Надсилаю…", "send": "Надіслати відгук", "again": "Твій відгук уже надіслано. Якщо напишеш ще раз — він замінить попередній.", "ok_new": "Дякую! Відгук з'явиться на сайті після перевірки.", "ok_rep": "Дякую! Попередній відгук замінено — новий з'явиться після перевірки.", "e_stars": "Обери оцінку — від 1 до 5 зірок.", "e_text": "Напиши хоча б кілька букв.", "e_captcha": "Перевірка від спаму не пройшла. Онови сторінку й спробуй ще раз.", "e_rate": "Забагато спроб. Спробуй трохи пізніше.", "e_net": "Не вдалося надіслати. Перевір інтернет і спробуй ще раз.", "anon": "Без імені", "load_err": "Відгуки зараз не завантажились.", "first": "Залиш перший відгук", "nav": "Відгуки", "lang": "uk", "api": "https://marstek-reviews.kotovskivan.workers.dev", "sitekey": "0x4AAAAAAGfapoivdHxiJwxa", "short": {"en": "EN", "uk": "UA", "pl": "PL", "de": "DE"}};
 /* «Відгуки»: reads approved reviews from the Worker, sends a new one with a Turnstile token (invisible).
    RVC (texts + api + sitekey + lang) is set by sobrat.py. Everything from the server is shown as text, never as HTML. */
 (() => {
@@ -1045,8 +1049,7 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  const len = $(".rvlen");
-  ta.addEventListener("input", () => { len.textContent = [...ta.value].length + " / 1000"; clearErr(); });
+  ta.addEventListener("input", clearErr);
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -1089,7 +1092,7 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 3) { ta.focus(); return say(C.e_text, "err"); }
+    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -1103,7 +1106,7 @@ const RVC = {"none": "Ще немає відгуків", "none2": "Будь пе
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; len.textContent = "0 / 1000"; $(".rvagain").hidden = true;
+        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
       } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
