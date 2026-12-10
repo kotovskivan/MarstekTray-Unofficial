@@ -93,8 +93,7 @@
     l.addEventListener("mouseenter", () => { pick.dataset.show = i + 1; if (i + 1 !== val) pick.dataset.hov = "1"; else delete pick.dataset.hov; });
   });
   pick.addEventListener("mouseleave", () => { pick.dataset.show = val; delete pick.dataset.hov; });
-  const len = $(".rvlen");
-  ta.addEventListener("input", () => { len.textContent = [...ta.value].length + " / 1000"; clearErr(); });
+  ta.addEventListener("input", clearErr);
   if (store.get("mt-rv-sent")) $(".rvagain").hidden = false;
 
   // ---------- Turnstile: loaded only when the person starts using the form ----------
@@ -137,7 +136,7 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!val) return say(C.e_stars, "err");
-    if ([...ta.value.trim()].length < 3) { ta.focus(); return say(C.e_text, "err"); }
+    if ([...ta.value.trim()].length < 5) { ta.focus(); return say(C.e_text, "err"); }
     btn.disabled = true; btn.textContent = C.sending; say("");
     try {
       let tk;
@@ -151,7 +150,7 @@
       if (r.ok && j.ok) {
         say(j.replaced ? C.ok_rep : C.ok_new, "ok");
         store.set("mt-rv-sent", "1");
-        form.reset(); val = 0; pick.dataset.show = 0; len.textContent = "0 / 1000"; $(".rvagain").hidden = true;
+        form.reset(); val = 0; pick.dataset.show = 0; $(".rvagain").hidden = true;
       } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });

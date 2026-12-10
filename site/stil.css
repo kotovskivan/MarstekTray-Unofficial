@@ -119,6 +119,10 @@ figcaption { color: var(--mute); font-size: 14px; margin-top: 10px; }
 .tag.ok { color: var(--ok); }
 .tag.tested { color: var(--text); }
 .note { color: var(--faint); font-size: 14px; margin-top: 12px; max-width: 64em; }
+/* результат проверки на своей Venus A; блок станций стоит сразу под героем (10.12) */
+.res { margin-top: 20px; padding: 12px 16px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ok); color: var(--mute); font-size: 15px; line-height: 1.6; }
+.res b { color: var(--text); font-weight: 600; }
+#stations { padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 68px; }
 
 /* faq: Windows 11 expanders */
 .faq { margin-top: 18px; display: grid; gap: 4px; }
@@ -238,7 +242,6 @@ footer b { color: var(--mute); font-weight: 600; }
 .rvf textarea { min-height: 104px; }
 .rvf textarea:focus, .rvf input[type="text"]:focus { outline: none; border-bottom: 2px solid var(--link); padding-bottom: 8px; }
 .rvf textarea::placeholder, .rvf input::placeholder { color: var(--faint); }
-.rvlen { position: absolute; right: 0; top: 0; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rvhp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rvrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
 .rvrow .btn { cursor: pointer; }

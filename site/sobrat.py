@@ -158,7 +158,7 @@ def page(lang):
     <form class="card rvf" novalidate>
       <h3>{html.escape(rv_t["form_t"])}</h3>
       <fieldset class="rvpick" data-show="0"><legend>{html.escape(rv_t["stars_l"])}</legend>{picks}</fieldset>
-      <label class="rvl">{html.escape(rv_t["text_l"])}<span class="rvlen">0 / 1000</span><textarea name="text" maxlength="1000" rows="4" placeholder="{html.escape(rv_t["text_ph"])}"></textarea></label>
+      <label class="rvl">{html.escape(rv_t["text_l"])}<textarea name="text" maxlength="1000" rows="4" placeholder="{html.escape(rv_t["text_ph"])}"></textarea></label>
       <label class="rvl"><span>{html.escape(rv_t["name_l"])} <span class="opt">· {html.escape(rv_t["opt"])}</span></span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="{html.escape(rv_t["name_ph"])}"></label>
       <input class="rvhp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="rvagain" hidden>{html.escape(rv_t["again"])}</p>
@@ -222,7 +222,7 @@ def page(lang):
 <body>
 <header class="top">
   <a class="brand" href="./">{LOGO}<span>Marstek Tray</span><span class="chip">{html.escape(t["foot_unoff"].split(".")[0].lower())}</span></a>
-  <nav><a href="#features">{html.escape(sec["nav"])}</a><a href="#how">{html.escape(t["nav_how"])}</a><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a><a href="#reviews">{html.escape(rv_t["nav"])}</a></nav>
+  <nav><a href="#stations">{html.escape(t["nav_stations"])}</a><a href="#features">{html.escape(sec["nav"])}</a><a href="#how">{html.escape(t["nav_how"])}</a><a href="#faq">{html.escape(t["nav_faq"])}</a><a href="#reviews">{html.escape(rv_t["nav"])}</a></nav>
   <div class="ghl"><a href="{REPO}" target="_blank" rel="noopener" title="{html.escape(t["gh_code_t"])}" aria-label="{html.escape(t["gh_code_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>{html.escape(t["gh_code"])}</span></a><a href="https://github.com/kotovskivan" target="_blank" rel="noopener" title="{html.escape(t["gh_me_t"])}" aria-label="{html.escape(t["gh_me_t"])}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.8 15.2c.6-3.3 3.1-5.3 6.2-5.3s5.6 2 6.2 5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span translate="no">kotovskivan</span></a></div>
   <div class="langs">{langs}</div>
 </header>
@@ -253,6 +253,14 @@ def page(lang):
   </div>
 </section>
 
+<section id="stations" class="block">
+  <h2>{html.escape(t["st_title"])}</h2><p class="sub">{html.escape(t["st_sub"])}</p>
+  <div class="stations">{cards}</div>
+  <p class="res"><b>✓ {html.escape(t["st_res_h"])}</b>{html.escape(t["st_res"])}</p>
+  <p class="note">{html.escape(t["st_draw"])} {html.escape(t["st_note"].split(". ", 1)[-1])}</p>
+  <p class="note">{html.escape(t["st_warn"])}</p>
+</section>
+
 <section class="feats">{feats}</section>
 
 <section id="features" class="block">
@@ -271,13 +279,6 @@ def page(lang):
   </div>
 </section>
 
-
-<section id="stations" class="block">
-  <h2>{html.escape(t["st_title"])}</h2><p class="sub">{html.escape(t["st_sub"])}</p>
-  <div class="stations">{cards}</div>
-  <p class="note">{html.escape(t["st_draw"])} {html.escape(t["st_note"].split(". ", 1)[-1])}</p>
-  <p class="note">{html.escape(t["st_warn"])}</p>
-</section>
 
 <section id="faq" class="block">
   <h2>{html.escape(t["faq_title"])}</h2>
