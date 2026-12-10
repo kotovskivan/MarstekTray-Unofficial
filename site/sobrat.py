@@ -8,6 +8,7 @@ OUT = os.environ.get("SITE_OUT") or os.path.join(HERE, "gotovo")   # SITE_OUT: p
 BASE = "https://kotovskivan.github.io/MarstekTray-Unofficial/"
 REPO = "https://github.com/kotovskivan/MarstekTray-Unofficial"
 DL = REPO + "/releases/latest/download/MarstekTray.exe"
+DL_API = REPO.replace("github.com/", "api.github.com/repos/") + "/releases"
 VERSION = "1.0.0"   # the download (releases/latest), updated build 02.12
 EXE = os.path.join(ROOT, "..", "..", "relizy", VERSION, "MarstekTray.exe")
 SIZE_B = os.path.getsize(EXE) if os.path.exists(EXE) else 203264
@@ -29,6 +30,7 @@ RV = rv["RV"]
 RV_API = os.environ.get("RV_API", "https://marstek-reviews.kotovskivan.workers.dev")
 RV_SITEKEY = os.environ.get("RV_SITEKEY", "0x4AAAAAAGfapoivdHxiJwxa")   # Turnstile widget "Marstek Tray reviews": invisible, kotovskivan.github.io
 RV_JS = open(os.path.join(HERE, "otzyvy.js"), encoding="utf-8").read()
+DLC_JS = open(os.path.join(HERE, "skachivaniya.js"), encoding="utf-8").read()
 STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg>'
 T = ns["T"]
 BUG_FORM = ns["BUG_FORM"]
@@ -239,7 +241,10 @@ def page(lang):
       <a class="btn primary" href="{DL}"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{html.escape(t["dl_btn"])}</a>
       <a class="btn" href="{REPO}">{html.escape(t["src_btn"])}</a>
     </div>
-    <a class="hrate" href="#reviews" aria-live="polite">{stars5}<span class="hr-n"></span><span class="hr-c"></span></a>
+    <div class="hstat">
+      <a class="hrate" href="#reviews" aria-live="polite">{stars5}<span class="hr-n"></span><span class="hr-c"></span></a>
+      <span class="hdl"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="hdl-n"></b><span class="hdl-w"></span></span>
+    </div>
     <p class="meta">{html.escape(dl_meta)} · {html.escape(t["hero_note"])}</p>
   </div>
   <div class="hs">
@@ -306,6 +311,9 @@ document.querySelectorAll("svg[data-ill]").forEach(s => {{ s.innerHTML = ILL[s.d
 /* reviews: Cloudflare Worker + Turnstile (site/otzyvy.js) */
 const RVC = {json.dumps(rv_cfg, ensure_ascii=False)};
 {RV_JS}
+/* download counter next to the rating (site/skachivaniya.js) */
+const DLC = {json.dumps(dict(lang=lang, words=t["dlc"], url=DL_API), ensure_ascii=False)};
+{DLC_JS}
 document.querySelectorAll("[data-st]").forEach((el, i) => {{ el.innerHTML = FOTO.draw(el.dataset.st, {{ id: "s" + i, soc: 67, status: "", online: true, labels: false }}); }});
 </script>
 </body>

@@ -271,7 +271,7 @@ footer b { color: var(--mute); font-weight: 600; }
 .rvpick[data-hov] label svg { fill-opacity: .5; }
 
 /* оценка под кнопками скачивания (04.12, Ваня: «вот тут оценку вывести»): место занято сразу, текст проявляется — раскладка не прыгает */
-.hrate { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hrate { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
 .hrate.on { visibility: visible; opacity: 1; }
 .hrate:hover { text-decoration: none; color: var(--text); }
 .hrate .stars svg { width: 18px; height: 18px; }
@@ -281,3 +281,9 @@ footer b { color: var(--mute); font-weight: 600; }
 .hrate.first .stars, .hrate.first .hr-n { display: none; }
 .hrate.first .hr-c { color: var(--link); }
 .hrate.first .hr-c::after { content: " →"; }
+/* оценка и счетчик скачиваний (10.12) одной строкой; на узком экране счетчик переносится под оценку */
+.hstat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 16px; min-height: 24px; }
+.hdl { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hdl.on { visibility: visible; opacity: 1; }
+.hdl svg { width: 18px; height: 18px; flex: none; }
+.hdl b { color: var(--text); font: 600 15px/1 var(--font-d); font-variant-numeric: tabular-nums; }
