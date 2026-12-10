@@ -305,7 +305,7 @@ footer b { color: var(--mute); font-weight: 600; }
 .rvpick[data-hov] label svg { fill-opacity: .5; }
 
 /* оценка под кнопками скачивания (04.12, Ваня: «вот тут оценку вывести»): место занято сразу, текст проявляется — раскладка не прыгает */
-.hrate { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hrate { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
 .hrate.on { visibility: visible; opacity: 1; }
 .hrate:hover { text-decoration: none; color: var(--text); }
 .hrate .stars svg { width: 18px; height: 18px; }
@@ -315,6 +315,12 @@ footer b { color: var(--mute); font-weight: 600; }
 .hrate.first .stars, .hrate.first .hr-n { display: none; }
 .hrate.first .hr-c { color: var(--link); }
 .hrate.first .hr-c::after { content: " →"; }
+/* оценка и счетчик скачиваний (10.12) одной строкой; на узком экране счетчик переносится под оценку */
+.hstat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 16px; min-height: 24px; }
+.hdl { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--mute); font-size: 14px; line-height: 1; visibility: hidden; opacity: 0; transition: opacity .25s; }
+.hdl.on { visibility: visible; opacity: 1; }
+.hdl svg { width: 18px; height: 18px; flex: none; }
+.hdl b { color: var(--text); font: 600 15px/1 var(--font-d); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -339,7 +345,10 @@ footer b { color: var(--mute); font-weight: 600; }
       <a class="btn primary" href="https://github.com/kotovskivan/MarstekTray-Unofficial/releases/latest/download/MarstekTray.exe"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Für Windows herunterladen</a>
       <a class="btn" href="https://github.com/kotovskivan/MarstekTray-Unofficial">Quellcode</a>
     </div>
-    <a class="hrate" href="#reviews" aria-live="polite"><span class="stars" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="on" style="width:0%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg></span></span><span class="hr-n"></span><span class="hr-c"></span></a>
+    <div class="hstat">
+      <a class="hrate" href="#reviews" aria-live="polite"><span class="stars" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><span class="on" style="width:0%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.82-4.9 4.58 1.27 6.58L12 17.37l-5.87 3.26 1.27-6.58L2.5 9.47l6.65-.82z"/></svg></span></span><span class="hr-n"></span><span class="hr-c"></span></a>
+      <span class="hdl"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="hdl-n"></b><span class="hdl-w"></span></span>
+    </div>
     <p class="meta">v1.0.0 · 970 KB · Windows 10 / 11 · Inoffiziell · Open Source (MIT) · ohne Installation</p>
   </div>
   <div class="hs">
@@ -1098,6 +1107,30 @@ const RVC = {"none": "Noch keine Bewertungen", "none2": "Mach den Anfang: Schrei
       } else say({ captcha: C.e_captcha, rate: C.e_rate, text: C.e_text, stars: C.e_stars }[j.error] || C.e_net, "err");
     } finally { btn.disabled = false; btn.textContent = C.send; }
   });
+})();
+
+/* download counter next to the rating (site/skachivaniya.js) */
+const DLC = {"lang": "de", "words": {"one": "Download", "other": "Downloads"}, "url": "https://api.github.com/repos/kotovskivan/MarstekTray-Unofficial/releases"};
+/* Download counter: sum of download_count over all files of all GitHub releases, read in the browser.
+   No answer (60 requests per hour per IP, offline) -> the last value from localStorage, or the block stays hidden. */
+(() => {
+  const el = document.querySelector(".hdl");
+  if (!el) return;
+  const pr = new Intl.PluralRules(DLC.lang), nf = new Intl.NumberFormat(DLC.lang), KEY = "mt-dl-count";
+  function show(n) {
+    if (!Number.isInteger(n) || n < 1) return;
+    el.querySelector(".hdl-n").textContent = nf.format(n);
+    el.querySelector(".hdl-w").textContent = DLC.words[pr.select(n)] || DLC.words.other;
+    el.classList.add("on");
+  }
+  try { show(Number(localStorage.getItem(KEY))); } catch (e) {}
+  const page = (p, sum) => fetch(DLC.url + "?per_page=100&page=" + p, { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(list => {
+      for (const r of list) for (const a of r.assets) sum += a.download_count;
+      return list.length === 100 ? page(p + 1, sum) : sum;
+    });
+  page(1, 0).then(n => { show(n); try { localStorage.setItem(KEY, n); } catch (e) {} }).catch(() => {});
 })();
 
 document.querySelectorAll("[data-st]").forEach((el, i) => { el.innerHTML = FOTO.draw(el.dataset.st, { id: "s" + i, soc: 67, status: "", online: true, labels: false }); });
