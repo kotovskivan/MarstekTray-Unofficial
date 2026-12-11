@@ -1,7 +1,7 @@
 # Marstek Tray site (GitHub Pages): python -I -X utf8 site/sobrat.py  ->  site/gotovo/ (= gh-pages branch)
 # Pages: / (Ukrainian, main), /en/, /pl/, /de/; old /uk/ -> redirect to /. Texts: site/teksty.py + the program's guide texts from src/Lang.cs.
 # Static files: site/static/ (Google verification file, IndexNow key, icons, og.png, screenshots).
-import html, json, os, re, shutil, sys
+import datetime, html, json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.environ.get("SITE_OUT") or os.path.join(HERE, "gotovo")   # SITE_OUT: preview folder (gotovo/ = gh-pages, only at release)
@@ -111,7 +111,7 @@ CSS = open(os.path.join(HERE, "stil.css"), encoding="utf-8").read()
 def page(lang):
     t = T[lang]
     pre = "" if lang == HOME else "../"
-    alt = "\n".join('<link rel="alternate" hreflang="%s" href="%s">' % (c, url(c)) for c in LANGS) + '\n<link rel="alternate" hreflang="x-default" href="%s">' % BASE
+    alt = "\n".join('<link rel="alternate" hreflang="%s" href="%s">' % (c, url(c)) for c in LANGS) + '\n<link rel="alternate" hreflang="x-default" href="%s">' % url("en")
     langs = "".join('<a href="%s"%s hreflang="%s" lang="%s">%s</a>' % (pre + ("" if c == "en" else c + "/") if True else "", ' class="on" aria-current="true"' if c == lang else "", c, c, LSHORT[c]) for c in LANGS)
     langs = ""
     for c in LANGS:
@@ -353,10 +353,10 @@ def main():
     # sitemap with language alternates
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for c in LANGS:
-        sm.append("  <url><loc>%s</loc>" % url(c))
+        sm.append("  <url><loc>%s</loc><lastmod>%s</lastmod>" % (url(c), datetime.date.today().isoformat()))
         for c2 in LANGS:
             sm.append('    <xhtml:link rel="alternate" hreflang="%s" href="%s"/>' % (c2, url(c2)))
-        sm.append('    <xhtml:link rel="alternate" hreflang="x-default" href="%s"/>' % BASE)
+        sm.append('    <xhtml:link rel="alternate" hreflang="x-default" href="%s"/>' % url("en"))
         sm.append("  </url>")
     sm.append("</urlset>")
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write("\n".join(sm) + "\n")

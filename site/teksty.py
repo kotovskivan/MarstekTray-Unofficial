@@ -2,8 +2,8 @@
 # In texts: **bold**, `code`. {version} {size} are filled in by sobrat.py.
 T = {}
 T["en"] = dict(
-    meta_title="Marstek Tray (unofficial) — your Marstek battery's charge next to the Windows clock",
-    meta_desc="Free unofficial Windows tray app for Marstek Venus home batteries: charge in % next to the clock, finds the station by itself over the Local API, read-only, no cloud.",
+    meta_title="Marstek battery on your PC — unofficial Windows tray app",
+    meta_desc="Free unofficial tray app for Marstek Venus: battery charge in % next to the Windows clock. Finds the station by itself. Local API, read-only, no cloud.",
     og_alt="Marstek Tray: the charge of a Marstek home battery next to the Windows clock",
     nav_how="How it works", nav_stations="Stations", nav_faq="FAQ",
     warn_title="Read this first: the station is asked once every 2 minutes",
@@ -42,8 +42,8 @@ T["en"] = dict(
     lang_hint="This page is also in English", skip="Download",
 )
 T["uk"] = dict(
-    meta_title="Marstek Tray (неофіційна) — заряд станції Marstek біля годинника Windows",
-    meta_desc="Безкоштовна неофіційна програма для Windows для домашніх станцій Marstek Venus: заряд у % біля годинника, сама знаходить станцію через Local API, тільки читає, без хмари.",
+    meta_title="Заряд Marstek на ПК — неофіційна програма для Windows",
+    meta_desc="Безкоштовна неофіційна програма для Marstek Venus: заряд батареї у % біля годинника Windows. Сама знаходить станцію. Local API, тільки читає, без хмари.",
     og_alt="Marstek Tray: заряд домашньої станції Marstek біля годинника Windows",
     nav_how="Як це працює", nav_stations="Станції", nav_faq="Питання",
     warn_title="Спершу прочитай: станцію програма питає раз на 2 хвилини",
@@ -82,8 +82,8 @@ T["uk"] = dict(
     lang_hint="Ця сторінка є українською", skip="Завантажити",
 )
 T["pl"] = dict(
-    meta_title="Marstek Tray (nieoficjalny) — naładowanie stacji Marstek obok zegara Windows",
-    meta_desc="Darmowy nieoficjalny program dla Windows do domowych stacji Marstek Venus: poziom naładowania w % obok zegara, sam znajduje stację przez Local API, tylko odczyt, bez chmury.",
+    meta_title="Bateria Marstek na PC — nieoficjalna aplikacja Windows",
+    meta_desc="Darmowy nieoficjalny program do Marstek Venus: poziom naładowania baterii w % obok zegara Windows. Sam znajduje stację. Local API, tylko odczyt, bez chmury.",
     og_alt="Marstek Tray: poziom naładowania domowej stacji Marstek obok zegara Windows",
     nav_how="Jak to działa", nav_stations="Stacje", nav_faq="Pytania",
     warn_title="Przeczytaj najpierw: program pyta stację co 2 minuty",
@@ -122,8 +122,8 @@ T["pl"] = dict(
     lang_hint="Ta strona jest też po polsku", skip="Pobierz",
 )
 T["de"] = dict(
-    meta_title="Marstek Tray (inoffiziell) — Ladestand deines Marstek-Speichers neben der Windows-Uhr",
-    meta_desc="Kostenlose inoffizielle Windows-App für Marstek-Venus-Heimspeicher: Ladestand in % neben der Uhr, findet die Station über die Local API selbst, nur lesend, ohne Cloud.",
+    meta_title="Marstek-Akku am PC — inoffizielle Tray-App für Windows",
+    meta_desc="Kostenlose inoffizielle App für Marstek Venus: Akkustand in % neben der Windows-Uhr. Findet den Speicher selbst. Local API, nur lesend, ohne Cloud.",
     og_alt="Marstek Tray: Ladestand eines Marstek-Heimspeichers neben der Windows-Uhr",
     nav_how="So geht's", nav_stations="Stationen", nav_faq="Fragen",
     warn_title="Bitte zuerst lesen: Die Station wird alle 2 Minuten abgefragt",
